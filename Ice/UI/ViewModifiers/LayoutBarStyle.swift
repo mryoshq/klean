@@ -54,3 +54,13 @@ extension View {
         }
     }
 }
+
+extension Color {
+    static let defaultLayoutBar = Color(nsColor: NSColor(name: nil) { appearance in
+        if appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua {
+            return NSColor(displayP3Red: 1, green: 1, blue: 1, alpha: 0.07)
+        } else {
+            return NSColor(displayP3Red: 0, green: 0, blue: 0, alpha: 0.17)
+        }
+    })
+}

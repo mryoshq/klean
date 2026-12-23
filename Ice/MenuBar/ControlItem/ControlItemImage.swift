@@ -1,6 +1,6 @@
 //
 //  ControlItemImage.swift
-//  Ice
+//  Klean
 //
 
 import Cocoa
@@ -11,7 +11,7 @@ enum ControlItemImage: Codable, Hashable {
     case builtin(_ name: ImageBuiltinName)
     /// A system symbol image.
     case symbol(_ name: String)
-    /// An image in an asset catalog.
+    /// Legacy catalog image name resolved cleanly without requiring an Xcode asset catalog.
     case catalog(_ name: String)
     /// An image stored as data.
     case data(_ data: Data)
@@ -24,20 +24,39 @@ enum ControlItemImage: Codable, Hashable {
             return switch name {
             case .chevronLarge: StaticBuiltins.Chevron.large
             case .chevronSmall: StaticBuiltins.Chevron.small
+            case .dotFill: StaticBuiltins.Dot.fill
+            case .dotStroke: StaticBuiltins.Dot.stroke
+            case .ellipsisFill: StaticBuiltins.Ellipsis.fill
+            case .ellipsisStroke: StaticBuiltins.Ellipsis.stroke
             }
         case .symbol(let name):
             let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)
             image?.isTemplate = true
             return image
         case .catalog(let name):
-            guard let originalImage = NSImage(named: name) else {
-                return nil
+            switch name {
+            case "DotFill": return StaticBuiltins.Dot.fill
+            case "DotStroke": return StaticBuiltins.Dot.stroke
+            case "EllipsisFill": return StaticBuiltins.Ellipsis.fill
+            case "EllipsisStroke": return StaticBuiltins.Ellipsis.stroke
+            case "IceCubeStroke":
+                let img = NSImage(systemSymbolName: "line.3.horizontal.decrease.circle", accessibilityDescription: nil)
+                img?.isTemplate = true
+                return img
+            case "IceCubeFill":
+                let img = NSImage(systemSymbolName: "line.3.horizontal.decrease.circle.fill", accessibilityDescription: nil)
+                img?.isTemplate = true
+                return img
+            default:
+                guard let originalImage = NSImage(named: name) else {
+                    return StaticBuiltins.Dot.fill
+                }
+                let originalWidth = originalImage.size.width
+                let originalHeight = originalImage.size.height
+                let ratio = max(originalWidth / 25, originalHeight / 17)
+                let newSize = CGSize(width: originalWidth / ratio, height: originalHeight / ratio)
+                return originalImage.resized(to: newSize)
             }
-            let originalWidth = originalImage.size.width
-            let originalHeight = originalImage.size.height
-            let ratio = max(originalWidth / 25, originalHeight / 17)
-            let newSize = CGSize(width: originalWidth / ratio, height: originalHeight / ratio)
-            return originalImage.resized(to: newSize)
         case .data(let data):
             let image = NSImage(data: data)
             let generalSettingsManager = appState.settingsManager.generalSettingsManager
@@ -50,22 +69,18 @@ enum ControlItemImage: Codable, Hashable {
 extension ControlItemImage {
     /// A name for an image that is created from drawing code in the app.
     enum ImageBuiltinName: Codable, Hashable {
-        /// A large chevron.
         case chevronLarge
-        /// A small chevron.
         case chevronSmall
+        case dotFill
+        case dotStroke
+        case ellipsisFill
+        case ellipsisStroke
     }
 }
 
 extension ControlItemImage {
-    /// A namespace for static builtin images.
-    ///
-    /// - Note: We use the static properties `large` and `small` to avoid repeatedly
-    ///   executing code every time ``nsImage(for:)`` is called.
     private enum StaticBuiltins {
-        /// A namespace for static builtin chevron images.
         enum Chevron {
-            /// Creates a chevron image with the given size and line width.
             private static func chevron(size: CGSize, lineWidth: CGFloat) -> NSImage {
                 let image = NSImage(size: size, flipped: false) { bounds in
                     let insetBounds = bounds.insetBy(dx: lineWidth / 2, dy: lineWidth / 2)
@@ -83,11 +98,58 @@ extension ControlItemImage {
                 return image
             }
 
-            /// A large chevron.
             static let large = chevron(size: CGSize(width: 12, height: 12), lineWidth: 2)
-
-            /// A small chevron.
             static let small = chevron(size: CGSize(width: 9, height: 9), lineWidth: 2)
+        }
+
+        enum Dot {
+            private static func dot(filled: Bool) -> NSImage {
+                let size = CGSize(width: 14, height: 14)
+                let image = NSImage(size: size, flipped: false) { bounds in
+                    let circleRect = bounds.insetBy(dx: 3.5, dy: 3.5)
+                    let path = NSBezierPath(ovalIn: circleRect)
+                    NSColor.black.set()
+                    if filled {
+                        path.fill()
+                    } else {
+                        path.lineWidth = 1.6
+                        path.stroke()
+                    }
+                    return true
+                }
+                image.isTemplate = true
+                return image
+            }
+
+            static let fill = dot(filled: true)
+            static let stroke = dot(filled: false)
+        }
+
+        enum Ellipsis {
+            private static func ellipsis(filled: Bool) -> NSImage {
+                let size = CGSize(width: 18, height: 14)
+                let image = NSImage(size: size, flipped: false) { _ in
+                    let diameter: CGFloat = 3.2
+                    let ys: CGFloat = (size.height - diameter) / 2
+                    let xs: [CGFloat] = [2.2, 7.4, 12.6]
+                    NSColor.black.set()
+                    for x in xs {
+                        let path = NSBezierPath(ovalIn: CGRect(x: x, y: ys, width: diameter, height: diameter))
+                        if filled {
+                            path.fill()
+                        } else {
+                            path.lineWidth = 1.1
+                            path.stroke()
+                        }
+                    }
+                    return true
+                }
+                image.isTemplate = true
+                return image
+            }
+
+            static let fill = ellipsis(filled: true)
+            static let stroke = ellipsis(filled: false)
         }
     }
 }

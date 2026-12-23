@@ -1,11 +1,9 @@
 //
 //  ControlItemImageSet.swift
-//  Ice
+//  Klean
 //
 
 /// A named set of images that are used by control items.
-///
-/// An image set contains images for a control item in both the hidden and visible states.
 struct ControlItemImageSet: Codable, Hashable, Identifiable {
     enum Name: String, Codable, Hashable {
         case arrow = "Arrow"
@@ -13,7 +11,7 @@ struct ControlItemImageSet: Codable, Hashable, Identifiable {
         case door = "Door"
         case dot = "Dot"
         case ellipsis = "Ellipsis"
-        case iceCube = "Ice Cube"
+        case klean = "Klean"
         case sunglasses = "Sunglasses"
         case custom = "Custom"
     }
@@ -36,14 +34,14 @@ struct ControlItemImageSet: Codable, Hashable, Identifiable {
 }
 
 extension ControlItemImageSet {
-    /// The default image set for the Ice icon.
+    /// The default image set for the Klean icon.
     static let defaultIceIcon = ControlItemImageSet(
         name: .dot,
-        hidden: .catalog("DotFill"),
-        visible: .catalog("DotStroke")
+        hidden: .builtin(.dotFill),
+        visible: .builtin(.dotStroke)
     )
 
-    /// The image sets that the user can choose to display in the Ice icon.
+    /// The image sets that the user can choose to display in the Klean icon.
     static let userSelectableIceIcons = [
         ControlItemImageSet(
             name: .arrow,
@@ -62,18 +60,18 @@ extension ControlItemImageSet {
         ),
         ControlItemImageSet(
             name: .dot,
-            hidden: .catalog("DotFill"),
-            visible: .catalog("DotStroke")
+            hidden: .builtin(.dotFill),
+            visible: .builtin(.dotStroke)
         ),
         ControlItemImageSet(
             name: .ellipsis,
-            hidden: .catalog("EllipsisFill"),
-            visible: .catalog("EllipsisStroke")
+            hidden: .builtin(.ellipsisFill),
+            visible: .builtin(.ellipsisStroke)
         ),
         ControlItemImageSet(
-            name: .iceCube,
-            hidden: .catalog("IceCubeStroke"),
-            visible: .catalog("IceCubeFill")
+            name: .klean,
+            hidden: .symbol("line.3.horizontal.decrease.circle"),
+            visible: .symbol("line.3.horizontal.decrease.circle.fill")
         ),
         ControlItemImageSet(
             name: .sunglasses,

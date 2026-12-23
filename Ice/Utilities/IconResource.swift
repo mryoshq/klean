@@ -1,6 +1,6 @@
 //
 //  IconResource.swift
-//  Ice
+//  Klean
 //
 
 import SwiftUI
@@ -9,9 +9,6 @@ import SwiftUI
 enum IconResource: Hashable {
     /// A resource derived from a system symbol.
     case systemSymbol(_ name: String)
-
-    /// A resource derived from an asset catalog.
-    case assetCatalog(_ resource: ImageResource)
 
     /// The view produced by the resource.
     @ViewBuilder
@@ -26,8 +23,6 @@ enum IconResource: Hashable {
         switch self {
         case .systemSymbol(let name):
             Image(systemName: name)
-        case .assetCatalog(let resource):
-            Image(resource)
         }
     }
 }

@@ -1,0 +1,17 @@
+name: macOS Swift Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and verify Klean.app
+        run: |
+          chmod +x scripts/build-app.sh
+          ./scripts/build-app.sh
+          plutil -lint dist/Klean.app/Contents/Info.plist
+          codesign --verify --deep --strict dist/Klean.app

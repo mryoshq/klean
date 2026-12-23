@@ -129,10 +129,10 @@ final class LayoutBarItemView: NSView {
                 operation: .sourceOver,
                 fraction: isEnabled ? 1.0 : 0.67
             )
-            if Bridging.responsivity(for: item.ownerPID) == .unresponsive {
-                let warningImage = NSImage.warning
+            if Bridging.responsivity(for: item.ownerPID) == .unresponsive,
+               let warningImage = NSImage(named: NSImage.cautionName) {
                 let width: CGFloat = 15
-                let scale = width / warningImage.size.width
+                let scale = width / max(warningImage.size.width, 1)
                 let size = CGSize(
                     width: width,
                     height: warningImage.size.height * scale

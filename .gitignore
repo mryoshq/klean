@@ -1,3 +1,17 @@
-.DS_Store
-build/
+# SwiftPM & Xcode
+.build/
+.swiftpm/
+*.xcodeproj/
+*.xcworkspace/
 xcuserdata/
+Package.resolved
+
+# Build outputs
+dist/
+
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+*.swp
+*~

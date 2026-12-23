@@ -357,12 +357,12 @@ private struct SettingsButton: View {
 
     var body: some View {
         BottomBarButton(action: action) {
-            Image(.iceCubeStroke)
+            Image(systemName: "gearshape")
                 .resizable()
                 .aspectRatio(contentMode: .fit)
-                .frame(width: 18, height: 18)
+                .frame(width: 16, height: 16)
                 .foregroundStyle(.secondary)
-                .padding(2)
+                .padding(3)
         }
     }
 }

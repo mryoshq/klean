@@ -439,8 +439,4 @@ private struct CustomGradientPickerPreview: View {
     }
 }
 
-#Preview {
-    CustomGradientPickerPreview()
-        .padding()
-}
 #endif
