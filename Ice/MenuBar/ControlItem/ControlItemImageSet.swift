@@ -43,6 +43,7 @@ extension ControlItemImageSet {
 
     /// The image sets that the user can choose to display in the Klean icon.
     static let userSelectableIceIcons = [
+        defaultIceIcon,
         ControlItemImageSet(
             name: .arrow,
             hidden: .symbol("arrowshape.left.fill"),
@@ -67,11 +68,6 @@ extension ControlItemImageSet {
             name: .ellipsis,
             hidden: .builtin(.ellipsisFill),
             visible: .builtin(.ellipsisStroke)
-        ),
-        ControlItemImageSet(
-            name: .klean,
-            hidden: .builtin(.kleanCollapsed),
-            visible: .builtin(.kleanExpanded)
         ),
         ControlItemImageSet(
             name: .sunglasses,
