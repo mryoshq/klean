@@ -51,13 +51,27 @@ cask "${SLUG}" do
   desc "Lean, de-bloated macOS menu bar manager forked from Ice"
   homepage "https://github.com/mryoshq/${SLUG}"
 
-  depends_on macos: ">= :sonoma"
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  depends_on macos: :sonoma
+  depends_on arch: :arm64
 
   app "${APP_NAME}.app"
 
   zap trash: [
     "~/Library/Preferences/com.mryoshq.klean.plist",
   ]
+
+  caveats <<~EOS
+    Klean is open-source and ad-hoc signed (not notarized with an Apple Developer ID).
+    If macOS Gatekeeper blocks first launch, clear the quarantine attribute once:
+      xattr -dr com.apple.quarantine /Applications/Klean.app
+
+    Klean requires Accessibility permission (and optional Screen Recording for Klean Bar previews).
+  EOS
 end
 EOF
 
