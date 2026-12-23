@@ -11,14 +11,15 @@ enum ScreenCapture {
     /// Returns a Boolean value that indicates whether the app has been granted screen capture permissions.
     static func checkPermissions() -> Bool {
         for item in MenuBarItem.getMenuBarItems(onScreenOnly: false, activeSpaceOnly: true) {
-            // Don't check items owned by Ice.
+            // Don't check items owned by Klean.
             if item.owningApplication == .current {
                 continue
             }
-            return item.title != nil
+            if let title = item.title, !title.isEmpty {
+                return true
+            }
         }
-        // CGPreflightScreenCaptureAccess() only returns an initial value for whether the app
-        // has permissions, but we can use it as a fallback.
+        // CGPreflightScreenCaptureAccess() reflects the launch-time permission state as a fallback.
         return CGPreflightScreenCaptureAccess()
     }
 

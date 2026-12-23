@@ -97,8 +97,9 @@ ${ICON_PLIST}
 EOF
 
 if command -v codesign >/dev/null 2>&1; then
-  echo "Applying ad-hoc signature..."
-  codesign --force --deep --sign - "$APP_BUNDLE"
+  SIGN_ID="${KLEAN_SIGN_IDENTITY:--}"
+  echo "Applying code signature (${SIGN_ID})..."
+  codesign --force --deep --sign "$SIGN_ID" "$APP_BUNDLE"
 fi
 
 echo "Built bundle: $APP_BUNDLE"

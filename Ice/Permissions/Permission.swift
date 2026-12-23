@@ -65,14 +65,20 @@ class Permission: ObservableObject, Identifiable {
 
     /// Sets up the internal observers for the permission.
     private func configureCancellables() {
-        timerCancellable = Timer.publish(every: 1, on: .main, in: .default)
+        let timer = Timer.publish(every: 1, on: .main, in: .default)
             .autoconnect()
-            .merge(with: Just(.now))
+            .map { _ in () }
+        let appActive = NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
+            .map { _ in () }
+        timerCancellable = Publishers.Merge3(Just(()), timer, appActive)
             .sink { [weak self] _ in
                 guard let self else {
                     return
                 }
-                hasPermission = check()
+                let granted = check()
+                if hasPermission != granted {
+                    hasPermission = granted
+                }
             }
     }
 
@@ -124,7 +130,7 @@ final class AccessibilityPermission: Permission {
                 "Arrange menu bar items.",
             ],
             isRequired: true,
-            settingsURL: nil,
+            settingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"),
             check: {
                 checkIsProcessTrusted()
             },

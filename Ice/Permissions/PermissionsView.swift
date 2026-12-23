@@ -7,7 +7,6 @@ import SwiftUI
 
 struct PermissionsView: View {
     @EnvironmentObject var permissionsManager: PermissionsManager
-    @Environment(\.openWindow) private var openWindow
 
     private var continueButtonText: LocalizedStringKey {
         if case .hasRequiredPermissions = permissionsManager.permissionsState {
@@ -89,7 +88,7 @@ struct PermissionsView: View {
     private var permissionsGroupStack: some View {
         VStack(spacing: 7.5) {
             ForEach(permissionsManager.allPermissions) { permission in
-                permissionBox(permission)
+                PermissionBoxView(permission: permission)
             }
         }
     }
@@ -98,6 +97,7 @@ struct PermissionsView: View {
     private var footerView: some View {
         HStack {
             quitButton
+            relaunchButton
             continueButton
         }
         .controlSize(.large)
@@ -111,6 +111,24 @@ struct PermissionsView: View {
             Text("Quit")
                 .frame(maxWidth: .infinity)
         }
+    }
+
+    @ViewBuilder
+    private var relaunchButton: some View {
+        Button {
+            let bundleURL = Bundle.main.bundleURL
+            let config = NSWorkspace.OpenConfiguration()
+            config.createsNewApplicationInstance = true
+            NSWorkspace.shared.openApplication(at: bundleURL, configuration: config) { _, _ in
+                DispatchQueue.main.async {
+                    NSApp.terminate(nil)
+                }
+            }
+        } label: {
+            Text("Relaunch")
+                .frame(maxWidth: .infinity)
+        }
+        .help("Relaunch Klean after toggling permissions in System Settings")
     }
 
     @ViewBuilder
@@ -130,8 +148,14 @@ struct PermissionsView: View {
         .disabled(permissionsManager.permissionsState == .missingPermissions)
     }
 
-    @ViewBuilder
-    private func permissionBox(_ permission: Permission) -> some View {
+}
+
+private struct PermissionBoxView: View {
+    @EnvironmentObject var permissionsManager: PermissionsManager
+    @Environment(\.openWindow) private var openWindow
+    @ObservedObject var permission: Permission
+
+    var body: some View {
         IceSection {
             VStack(spacing: 10) {
                 Text(permission.title)
