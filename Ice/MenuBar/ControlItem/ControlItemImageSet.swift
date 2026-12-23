@@ -36,9 +36,9 @@ struct ControlItemImageSet: Codable, Hashable, Identifiable {
 extension ControlItemImageSet {
     /// The default image set for the Klean icon.
     static let defaultIceIcon = ControlItemImageSet(
-        name: .dot,
-        hidden: .builtin(.dotFill),
-        visible: .builtin(.dotStroke)
+        name: .klean,
+        hidden: .builtin(.kleanCollapsed),
+        visible: .builtin(.kleanExpanded)
     )
 
     /// The image sets that the user can choose to display in the Klean icon.
@@ -70,8 +70,8 @@ extension ControlItemImageSet {
         ),
         ControlItemImageSet(
             name: .klean,
-            hidden: .symbol("line.3.horizontal.decrease.circle"),
-            visible: .symbol("line.3.horizontal.decrease.circle.fill")
+            hidden: .builtin(.kleanCollapsed),
+            visible: .builtin(.kleanExpanded)
         ),
         ControlItemImageSet(
             name: .sunglasses,

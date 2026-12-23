@@ -28,6 +28,15 @@ enum ControlItemImage: Codable, Hashable {
             case .dotStroke: StaticBuiltins.Dot.stroke
             case .ellipsisFill: StaticBuiltins.Ellipsis.fill
             case .ellipsisStroke: StaticBuiltins.Ellipsis.stroke
+            case .kleanCollapsed:
+                KleanBrandAssets.templateMenuBarIcon(baseName: "klean-menubar-collapsed-18pt", pointSize: 17)
+                    ?? StaticBuiltins.Chevron.large
+            case .kleanExpanded:
+                KleanBrandAssets.templateMenuBarIcon(baseName: "klean-menubar-expanded-18pt", pointSize: 17)
+                    ?? StaticBuiltins.Chevron.large
+            case .kleanSeparator:
+                KleanBrandAssets.templateMenuBarIcon(baseName: "klean-menubar-separator-18pt", pointSize: 16)
+                    ?? StaticBuiltins.Chevron.small
             }
         case .symbol(let name):
             let image = NSImage(systemSymbolName: name, accessibilityDescription: nil)
@@ -40,13 +49,11 @@ enum ControlItemImage: Codable, Hashable {
             case "EllipsisFill": return StaticBuiltins.Ellipsis.fill
             case "EllipsisStroke": return StaticBuiltins.Ellipsis.stroke
             case "IceCubeStroke":
-                let img = NSImage(systemSymbolName: "line.3.horizontal.decrease.circle", accessibilityDescription: nil)
-                img?.isTemplate = true
-                return img
+                return KleanBrandAssets.templateMenuBarIcon(baseName: "klean-menubar-collapsed-18pt", pointSize: 17)
+                    ?? StaticBuiltins.Dot.fill
             case "IceCubeFill":
-                let img = NSImage(systemSymbolName: "line.3.horizontal.decrease.circle.fill", accessibilityDescription: nil)
-                img?.isTemplate = true
-                return img
+                return KleanBrandAssets.templateMenuBarIcon(baseName: "klean-menubar-expanded-18pt", pointSize: 17)
+                    ?? StaticBuiltins.Dot.stroke
             default:
                 guard let originalImage = NSImage(named: name) else {
                     return StaticBuiltins.Dot.fill
@@ -75,6 +82,9 @@ extension ControlItemImage {
         case dotStroke
         case ellipsisFill
         case ellipsisStroke
+        case kleanCollapsed
+        case kleanExpanded
+        case kleanSeparator
     }
 }
 

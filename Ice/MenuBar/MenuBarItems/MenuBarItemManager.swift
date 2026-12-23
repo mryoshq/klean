@@ -310,6 +310,12 @@ extension MenuBarItemManager {
         itemCache = cache
     }
 
+    /// Forces a fresh re-index of menu bar items (e.g. after system wake or display changes).
+    func forceRecacheItems() async {
+        cachedItemWindowIDs.removeAll()
+        await cacheItemsIfNeeded()
+    }
+
     /// Caches the current menu bar items if needed, ensuring that the control
     /// items are in the correct order.
     func cacheItemsIfNeeded() async {
@@ -1129,6 +1135,7 @@ extension MenuBarItemManager {
             } catch where n < 5 {
                 Logger.itemManager.warning("Attempt \(n) to move \(item.logString) failed (error: \(error))")
                 try await wakeUpItem(item)
+                try await Task.sleep(for: .milliseconds(60 * n))
                 Logger.itemManager.info("Retrying move of \(item.logString)")
                 continue
             }
@@ -1142,7 +1149,7 @@ extension MenuBarItemManager {
     ///   - item: A menu bar item to move.
     ///   - destination: A destination to move the menu bar item.
     ///   - timeout: Amount of time to wait before throwing an error.
-    func slowMove(item: MenuBarItem, to destination: MoveDestination, timeout: Duration = .seconds(1)) async throws {
+    func slowMove(item: MenuBarItem, to destination: MoveDestination, timeout: Duration = .seconds(2)) async throws {
         itemMoveCount += 1
         defer {
             itemMoveCount -= 1
@@ -1154,6 +1161,7 @@ extension MenuBarItemManager {
                 if try await self.itemHasCorrectPosition(item: item, for: destination) {
                     return
                 }
+                try await Task.sleep(for: .milliseconds(10))
             }
         }
         do {

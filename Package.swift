@@ -23,6 +23,9 @@ let package = Package(
                 .product(name: "Ifrit", package: "Ifrit")
             ],
             path: "Ice",
+            resources: [
+                .process("BrandResources")
+            ],
             swiftSettings: [
                 .swiftLanguageMode(.v5)
             ]

@@ -51,6 +51,12 @@ if [ -f "$ROOT_DIR/assets/brand/Klean.icns" ]; then
 else
   ICON_PLIST=""
 fi
+if [ -d "$ROOT_DIR/Ice/BrandResources" ]; then
+  cp "$ROOT_DIR/Ice/BrandResources/"*.png "$RESOURCES_DIR/" 2>/dev/null || true
+fi
+if [ -d "$BIN_DIR/Klean_Klean.bundle" ]; then
+  cp -R "$BIN_DIR/Klean_Klean.bundle" "$RESOURCES_DIR/"
+fi
 
 cat > "$CONTENTS_DIR/Info.plist" << EOF
 <?xml version="1.0" encoding="UTF-8"?>

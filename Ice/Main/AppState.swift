@@ -147,6 +147,29 @@ final class AppState: ObservableObject {
         }
         .store(in: &c)
 
+        Publishers.Merge(
+            NSWorkspace.shared.notificationCenter
+                .publisher(for: NSWorkspace.didWakeNotification)
+                .mapToVoid(),
+            NotificationCenter.default
+                .publisher(for: NSApplication.didChangeScreenParametersNotification)
+                .mapToVoid()
+        )
+        .debounce(for: 0.6, scheduler: DispatchQueue.main)
+        .sink { [weak self] _ in
+            guard let self else {
+                return
+            }
+            isActiveSpaceFullscreen = Bridging.isSpaceFullscreen(Bridging.activeSpaceID)
+            Task {
+                await self.itemManager.forceRecacheItems()
+                if ScreenCapture.cachedCheckPermissions(reset: true) {
+                    await self.imageCache.updateCacheWithoutChecks(sections: MenuBarSection.Name.allCases)
+                }
+            }
+        }
+        .store(in: &c)
+
         menuBarManager.objectWillChange
             .sink { [weak self] in
                 self?.objectWillChange.send()
