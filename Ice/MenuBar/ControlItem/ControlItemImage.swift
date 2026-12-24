@@ -29,10 +29,10 @@ enum ControlItemImage: Codable, Hashable {
             case .ellipsisFill: StaticBuiltins.Ellipsis.fill
             case .ellipsisStroke: StaticBuiltins.Ellipsis.stroke
             case .kleanCollapsed:
-                KleanBrandAssets.templateMenuBarIcon(baseName: "klean-menubar-collapsed-18pt", pointSize: 17)
+                KleanBrandAssets.tintedMenuBarIcon(baseName: "klean-menubar-collapsed-18pt", pointSize: 17)
                     ?? StaticBuiltins.Chevron.large
             case .kleanExpanded:
-                KleanBrandAssets.templateMenuBarIcon(baseName: "klean-menubar-expanded-18pt", pointSize: 17)
+                KleanBrandAssets.tintedMenuBarIcon(baseName: "klean-menubar-expanded-18pt", pointSize: 17)
                     ?? StaticBuiltins.Chevron.large
             case .kleanSeparator:
                 KleanBrandAssets.templateMenuBarIcon(baseName: "klean-menubar-separator-18pt", pointSize: 16)
@@ -49,10 +49,10 @@ enum ControlItemImage: Codable, Hashable {
             case "EllipsisFill": return StaticBuiltins.Ellipsis.fill
             case "EllipsisStroke": return StaticBuiltins.Ellipsis.stroke
             case "IceCubeStroke":
-                return KleanBrandAssets.templateMenuBarIcon(baseName: "klean-menubar-collapsed-18pt", pointSize: 17)
+                return KleanBrandAssets.tintedMenuBarIcon(baseName: "klean-menubar-collapsed-18pt", pointSize: 17)
                     ?? StaticBuiltins.Dot.fill
             case "IceCubeFill":
-                return KleanBrandAssets.templateMenuBarIcon(baseName: "klean-menubar-expanded-18pt", pointSize: 17)
+                return KleanBrandAssets.tintedMenuBarIcon(baseName: "klean-menubar-expanded-18pt", pointSize: 17)
                     ?? StaticBuiltins.Dot.stroke
             default:
                 guard let originalImage = NSImage(named: name) else {
