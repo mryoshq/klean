@@ -341,6 +341,7 @@ extension MenuBarItemManager {
 
         var items = MenuBarItem.getMenuBarItems(onScreenOnly: false, activeSpaceOnly: true)
 
+        let iceIconControlItem = items.first { $0.info == .iceIcon }
         let hiddenControlItem = items.firstIndex(matching: .hiddenControlItem).map { items.remove(at: $0) }
         let alwaysHiddenControlItem = items.firstIndex(matching: .alwaysHiddenControlItem).map { items.remove(at: $0) }
 
@@ -352,6 +353,17 @@ extension MenuBarItemManager {
         }
 
         do {
+            if
+                let appState,
+                appState.settingsManager.generalSettingsManager.usesInlineLeftCollapse,
+                let iceIconControlItem,
+                hiddenControlItem.frame.minX >= iceIconControlItem.frame.maxX
+            {
+                try await enforceControlItemOrder(
+                    hiddenControlItem: iceIconControlItem,
+                    alwaysHiddenControlItem: hiddenControlItem
+                )
+            }
             if let alwaysHiddenControlItem {
                 try await enforceControlItemOrder(
                     hiddenControlItem: hiddenControlItem,

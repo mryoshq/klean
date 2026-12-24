@@ -18,7 +18,7 @@ final class AdvancedSettingsManager: ObservableObject {
 
     /// A Boolean value that indicates whether the always-hidden section
     /// is enabled.
-    @Published var enableAlwaysHiddenSection = false
+    @Published var enableAlwaysHiddenSection = true
 
     /// A Boolean value that indicates whether the always-hidden section
     /// can be toggled by holding down the Option key.

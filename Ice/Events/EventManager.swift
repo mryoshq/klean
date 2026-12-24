@@ -15,6 +15,12 @@ final class EventManager {
     /// Storage for internal observers.
     private var cancellables = Set<AnyCancellable>()
 
+    /// Cancellable task for opening the floating Klean Bar on icon hover.
+    private var iconHoverOpenTask: Task<Void, Never>?
+
+    /// Cancellable task for closing the floating Klean Bar when cursor leaves hover area.
+    private var iconHoverCloseTask: Task<Void, Never>?
+
     // MARK: Monitors
 
     /// Monitor for mouse down events.
@@ -167,6 +173,11 @@ extension EventManager {
                 if let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden) {
                     alwaysHiddenSection.toggle()
                 }
+            } else if
+                appState.settingsManager.generalSettingsManager.usesInlineLeftCollapse,
+                appState.settingsManager.generalSettingsManager.useIceBar
+            {
+                appState.menuBarManager.toggleFloatingKleanBar()
             } else {
                 if let hiddenSection = appState.menuBarManager.section(withName: .hidden) {
                     hiddenSection.toggle()
@@ -197,9 +208,16 @@ extension EventManager {
             return
         }
 
-        // Only continue if a section is currently visible.
-        guard appState.menuBarManager.sections.contains(where: { !$0.isHidden }) else {
-            return
+        // Only continue if a section is currently visible (or in 3-tier mode, if the floating Klean Bar is open).
+        let usesInlineLeftCollapse = appState.settingsManager.generalSettingsManager.usesInlineLeftCollapse
+        if usesInlineLeftCollapse {
+            guard appState.menuBarManager.iceBarPanel.currentSection != nil else {
+                return
+            }
+        } else {
+            guard appState.menuBarManager.sections.contains(where: { !$0.isHidden }) else {
+                return
+            }
         }
 
         // Make sure the mouse is not in the menu bar.
@@ -215,8 +233,12 @@ extension EventManager {
 
             // If clicking caused a space change, don't bother with the window check.
             if Bridging.activeSpaceID != initialSpaceID {
-                for section in appState.menuBarManager.sections {
-                    section.hide()
+                if usesInlineLeftCollapse {
+                    appState.menuBarManager.iceBarPanel.close()
+                } else {
+                    for section in appState.menuBarManager.sections {
+                        section.hide()
+                    }
                 }
                 return
             }
@@ -244,9 +266,13 @@ extension EventManager {
                 }
             }
 
-            // If all the above checks have passed, hide all sections.
-            for section in appState.menuBarManager.sections {
-                section.hide()
+            // If all the above checks have passed, close the floating Klean Bar (or hide all sections in classic mode).
+            if usesInlineLeftCollapse {
+                appState.menuBarManager.iceBarPanel.close()
+            } else {
+                for section in appState.menuBarManager.sections {
+                    section.hide()
+                }
             }
         }
     }
@@ -343,6 +369,14 @@ extension EventManager {
         }
     }
 
+    /// Cancels any pending hover open/close tasks (e.g. when opening the context menu).
+    func cancelHoverTasks() {
+        iconHoverOpenTask?.cancel()
+        iconHoverOpenTask = nil
+        iconHoverCloseTask?.cancel()
+        iconHoverCloseTask = nil
+    }
+
     // MARK: Handle Show On Hover
 
     private func handleShowOnHover() {
@@ -350,9 +384,67 @@ extension EventManager {
             return
         }
 
-        // Make sure the "ShowOnHover" feature is enabled and not prevented.
+        let general = appState.settingsManager.generalSettingsManager
+        let delay = appState.settingsManager.advancedSettingsManager.showOnHoverDelay
+
+        // Hover over the Klean icon opens the floating Klean Bar (second bar) independently
+        // of the inline left-of-Klean collapse/expand state.
+        if general.showKleanBarOnIconHover && general.useIceBar {
+            let barIsOpen = appState.menuBarManager.iceBarPanel.currentSection != nil
+            if isMouseInsideIceIcon {
+                iconHoverCloseTask?.cancel()
+                iconHoverCloseTask = nil
+                if !barIsOpen && iconHoverOpenTask == nil && NSEvent.pressedMouseButtons == 0 {
+                    iconHoverOpenTask = Task { [weak self] in
+                        try? await Task.sleep(for: .seconds(delay))
+                        guard let self, !Task.isCancelled else {
+                            return
+                        }
+                        self.iconHoverOpenTask = nil
+                        guard
+                            self.isMouseInsideIceIcon,
+                            NSEvent.pressedMouseButtons == 0,
+                            let appState = self.appState,
+                            appState.menuBarManager.iceBarPanel.currentSection == nil
+                        else {
+                            return
+                        }
+                        appState.menuBarManager.showFloatingKleanBar()
+                    }
+                }
+                return
+            } else {
+                iconHoverOpenTask?.cancel()
+                iconHoverOpenTask = nil
+                if barIsOpen {
+                    if isMouseInsideIceBar {
+                        iconHoverCloseTask?.cancel()
+                        iconHoverCloseTask = nil
+                    } else if iconHoverCloseTask == nil {
+                        let closeDelay = max(delay, 0.3)
+                        iconHoverCloseTask = Task { [weak self] in
+                            try? await Task.sleep(for: .seconds(closeDelay))
+                            guard let self, !Task.isCancelled else {
+                                return
+                            }
+                            self.iconHoverCloseTask = nil
+                            guard
+                                !self.isMouseInsideIceIcon,
+                                !self.isMouseInsideIceBar,
+                                !(general.showOnHover && self.isMouseInsideEmptyMenuBarSpace)
+                            else {
+                                return
+                            }
+                            self.appState?.menuBarManager.iceBarPanel.close()
+                        }
+                    }
+                }
+            }
+        }
+
+        // Make sure the empty-menu-bar "ShowOnHover" feature is enabled and not prevented.
         guard
-            appState.settingsManager.generalSettingsManager.showOnHover,
+            general.showOnHover,
             !appState.isShowOnHoverPrevented
         else {
             return
@@ -363,10 +455,34 @@ extension EventManager {
             return
         }
 
-        let delay = appState.settingsManager.advancedSettingsManager.showOnHoverDelay
-
         Task {
-            if hiddenSection.isHidden {
+            if general.usesInlineLeftCollapse && general.useIceBar {
+                if appState.menuBarManager.iceBarPanel.currentSection == nil {
+                    guard self.isMouseInsideEmptyMenuBarSpace else {
+                        return
+                    }
+                    try? await Task.sleep(for: .seconds(delay))
+                    guard self.isMouseInsideEmptyMenuBarSpace else {
+                        return
+                    }
+                    appState.menuBarManager.showFloatingKleanBar()
+                } else {
+                    guard
+                        !self.isMouseInsideMenuBar,
+                        !self.isMouseInsideIceBar
+                    else {
+                        return
+                    }
+                    try? await Task.sleep(for: .seconds(delay))
+                    guard
+                        !self.isMouseInsideMenuBar,
+                        !self.isMouseInsideIceBar
+                    else {
+                        return
+                    }
+                    appState.menuBarManager.iceBarPanel.close()
+                }
+            } else if hiddenSection.isHidden {
                 guard self.isMouseInsideEmptyMenuBarSpace else {
                     return
                 }
@@ -420,7 +536,14 @@ extension EventManager {
 
         let averageDelta = (event.scrollingDeltaX + event.scrollingDeltaY) / 2
 
-        if averageDelta > 5 {
+        if appState.settingsManager.generalSettingsManager.usesInlineLeftCollapse,
+           appState.settingsManager.generalSettingsManager.useIceBar {
+            if averageDelta > 5 {
+                appState.menuBarManager.showFloatingKleanBar()
+            } else if averageDelta < -5 {
+                appState.menuBarManager.iceBarPanel.close()
+            }
+        } else if averageDelta > 5 {
             hiddenSection.show()
         } else if averageDelta < -5 {
             hiddenSection.hide()
@@ -433,14 +556,10 @@ extension EventManager {
 extension EventManager {
     /// Returns the best screen to use for event manager calculations.
     var bestScreen: NSScreen? {
-        guard let appState else {
+        guard appState != nil else {
             return nil
         }
-        if appState.isActiveSpaceFullscreen {
-            return NSScreen.screenWithMouse ?? NSScreen.main
-        } else {
-            return NSScreen.main
-        }
+        return NSScreen.screenWithMouse ?? NSScreen.main
     }
 
     /// A Boolean value that indicates whether the mouse pointer is within
@@ -516,6 +635,7 @@ extension EventManager {
         isMouseInsideMenuBar &&
         !isMouseInsideApplicationMenu &&
         !isMouseInsideMenuBarItem &&
+        !isMouseInsideIceIcon &&
         !isMouseInsideNotch
     }
 
@@ -529,9 +649,9 @@ extension EventManager {
             return false
         }
         let panel = appState.menuBarManager.iceBarPanel
-        // Pad the frame to be more forgiving if the user accidentally
-        // moves their mouse outside of the Ice Bar.
-        let paddedFrame = panel.frame.insetBy(dx: -10, dy: -10)
+        // Pad the frame generously (including the short gap below the menu bar) so
+        // moving from the Klean icon down into the floating bar feels smooth.
+        let paddedFrame = panel.frame.insetBy(dx: -14, dy: -16)
         return paddedFrame.contains(mouseLocation)
     }
 
@@ -541,12 +661,12 @@ extension EventManager {
         guard
             let appState,
             let visibleSection = appState.menuBarManager.section(withName: .visible),
-            let iceIconFrame = visibleSection.controlItem.windowFrame,
+            let iceIconFrame = visibleSection.controlItem.window?.frame ?? visibleSection.controlItem.windowFrame,
             let mouseLocation = MouseCursor.locationAppKit
         else {
             return false
         }
-        return iceIconFrame.contains(mouseLocation)
+        return iceIconFrame.insetBy(dx: -4, dy: -4).contains(mouseLocation)
     }
 }
 

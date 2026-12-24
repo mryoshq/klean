@@ -55,9 +55,32 @@ final class MenuBarManager: ObservableObject {
 
     /// Performs the initial setup of the menu bar manager.
     func performSetup() {
+        migrateThreeTierLayoutIfNeeded()
         initializeSections()
         configureCancellables()
         iceBarPanel.performSetup()
+    }
+
+    /// Migrates legacy 2-section layouts once so existing hidden items move cleanly
+    /// into the dedicated second bar (`AHItem`) while `HItem` anchors immediately
+    /// to the left of the Klean icon (`SItem`) for inline left-click collapsing.
+    private func migrateThreeTierLayoutIfNeeded() {
+        guard !Defaults.bool(forKey: .hasMigratedThreeTierDefaults) else {
+            return
+        }
+        Defaults.set(true, forKey: .hasMigratedThreeTierDefaults)
+        Defaults.set(true, forKey: .enableAlwaysHiddenSection)
+        StatusItemDefaults[.visible, ControlItem.Identifier.alwaysHidden.rawValue] = true
+
+        if
+            StatusItemDefaults[.preferredPosition, ControlItem.Identifier.alwaysHidden.rawValue] == nil,
+            let oldHiddenPos = StatusItemDefaults[.preferredPosition, ControlItem.Identifier.hidden.rawValue],
+            let iceIconPos = StatusItemDefaults[.preferredPosition, ControlItem.Identifier.iceIcon.rawValue],
+            oldHiddenPos > iceIconPos + 2
+        {
+            StatusItemDefaults[.preferredPosition, ControlItem.Identifier.alwaysHidden.rawValue] = oldHiddenPos
+            StatusItemDefaults[.preferredPosition, ControlItem.Identifier.hidden.rawValue] = iceIconPos + 1
+        }
     }
 
     /// Performs the initial setup of the menu bar manager's sections.
@@ -128,7 +151,11 @@ final class MenuBarManager: ObservableObject {
                 {
                     Task {
                         try await Task.sleep(for: .seconds(0.1))
-                        hiddenSection.hide()
+                        if appState.settingsManager.generalSettingsManager.usesInlineLeftCollapse {
+                            self.iceBarPanel.close()
+                        } else {
+                            hiddenSection.hide()
+                        }
                     }
                 }
             }
@@ -346,6 +373,15 @@ final class MenuBarManager: ObservableObject {
         )
         menu.addItem(settingsItem)
 
+        menu.addItem(.separator())
+
+        let quitItem = NSMenuItem(
+            title: "Quit Klean",
+            action: #selector(NSApp.terminate),
+            keyEquivalent: "q"
+        )
+        menu.addItem(quitItem)
+
         menu.popUp(positioning: nil, at: point, in: nil)
     }
 
@@ -394,6 +430,54 @@ final class MenuBarManager: ObservableObject {
     /// Returns the menu bar section with the given name.
     func section(withName name: MenuBarSection.Name) -> MenuBarSection? {
         sections.first { $0.name == name }
+    }
+
+    /// Toggles the inline collapsible strip immediately to the left of the Klean icon
+    /// without opening or closing the floating Klean Bar or touching always-hidden items.
+    func toggleInlineHiddenSection() {
+        guard
+            let visibleSection = section(withName: .visible),
+            let hiddenSection = section(withName: .hidden)
+        else {
+            return
+        }
+        let nextState: ControlItem.HidingState = hiddenSection.controlItem.state == .hideItems ? .showItems : .hideItems
+        visibleSection.controlItem.state = nextState
+        hiddenSection.controlItem.state = nextState
+    }
+
+    /// Opens or closes the floating Klean Bar below the menu bar without disturbing
+    /// the inline collapsed/expanded state or flipping the Klean menu bar icon.
+    func toggleFloatingKleanBar() {
+        if iceBarPanel.currentSection != nil {
+            iceBarPanel.close()
+            return
+        }
+        showFloatingKleanBar()
+    }
+
+    /// Opens the floating Klean Bar for the dedicated second-bar section without
+    /// modifying inline collapse state.
+    func showFloatingKleanBar() {
+        guard appState != nil else {
+            return
+        }
+        let screen = NSScreen.screenWithMouse ?? NSScreen.main
+        guard let screen else {
+            return
+        }
+        let targetSection: MenuBarSection.Name
+        if
+            let alwaysHidden = section(withName: .alwaysHidden),
+            alwaysHidden.isEnabled
+        {
+            targetSection = .alwaysHidden
+        } else {
+            targetSection = .hidden
+        }
+        Task {
+            await iceBarPanel.show(section: targetSection, on: screen)
+        }
     }
 }
 

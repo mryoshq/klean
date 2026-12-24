@@ -169,6 +169,28 @@ struct GeneralSettingsPane: View {
                 Toggle("Apply system theme to icon", isOn: manager.bindings.customIceIconIsTemplate)
                     .annotation("Display the icon as a monochrome image matching the system appearance")
             }
+
+            IcePicker("Left-click action", selection: manager.bindings.iceIconLeftClickAction) {
+                ForEach(KleanIconAction.allCases) { action in
+                    Text(action.localized).tag(action)
+                }
+            }
+
+            IcePicker("Right-click action", selection: manager.bindings.iceIconRightClickAction) {
+                ForEach(KleanIconAction.allCases) { action in
+                    Text(action.localized).tag(action)
+                }
+            }
+            .annotation {
+                if manager.iceIconRightClickAction != .openMenu {
+                    Text("Tip: Double-click or Control + click the Klean icon, right-click empty menu bar space, or reopen Klean to open Settings")
+                } else {
+                    Text("Double-click or right-click the Klean icon to open the Klean menu")
+                }
+            }
+
+            Toggle("Open Klean Bar on icon hover", isOn: manager.bindings.showKleanBarOnIconHover)
+                .annotation("Hover over the Klean icon to open the floating second bar below")
         }
     }
 

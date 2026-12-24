@@ -17,6 +17,9 @@ final class IceBarPanel: NSPanel {
 
     private var cancellables = Set<AnyCancellable>()
 
+    /// Monotonic token to cancel stale async `show()` calls if `close()` runs mid-capture.
+    private var showGeneration = 0
+
     init(appState: AppState) {
         super.init(
             contentRect: .zero,
@@ -156,14 +159,23 @@ final class IceBarPanel: NSPanel {
             return
         }
 
+        showGeneration += 1
+        let generation = showGeneration
+
         // Important that we set the navigation state and current section before updating the cache.
         appState.navigationState.isIceBarPresented = true
         currentSection = section
 
         await appState.itemManager.cacheItemsIfNeeded()
+        guard showGeneration == generation else {
+            return
+        }
 
         if ScreenCapture.cachedCheckPermissions() {
             await appState.imageCache.updateCache()
+            guard showGeneration == generation else {
+                return
+            }
         }
 
         contentView = IceBarHostingView(appState: appState, colorManager: colorManager, screen: screen, section: section) { [weak self] in
@@ -182,6 +194,7 @@ final class IceBarPanel: NSPanel {
     }
 
     override func close() {
+        showGeneration += 1
         super.close()
         contentView = nil
         currentSection = nil

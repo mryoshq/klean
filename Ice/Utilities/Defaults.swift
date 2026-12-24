@@ -143,6 +143,9 @@ extension Defaults {
         case showIceIcon = "ShowIceIcon"
         case iceIcon = "IceIcon"
         case customIceIconIsTemplate = "CustomIceIconIsTemplate"
+        case iceIconLeftClickAction = "IceIconLeftClickAction"
+        case iceIconRightClickAction = "IceIconRightClickAction"
+        case showKleanBarOnIconHover = "ShowKleanBarOnIconHover"
         case useIceBar = "UseIceBar"
         case showOnClick = "ShowOnClick"
         case showOnHover = "ShowOnHover"
@@ -151,6 +154,7 @@ extension Defaults {
         case autoRehide = "AutoRehide"
         case rehideStrategy = "RehideStrategy"
         case rehideInterval = "RehideInterval"
+        case hasMigratedThreeTierDefaults = "HasMigratedThreeTierDefaults"
 
         // MARK: Hotkey Settings
 

@@ -61,14 +61,10 @@ final class MenuBarSection {
 
     /// The best screen to show the Ice Bar on.
     private weak var screenForIceBar: NSScreen? {
-        guard let appState else {
+        guard appState != nil else {
             return nil
         }
-        if appState.isActiveSpaceFullscreen {
-            return NSScreen.screenWithMouse ?? NSScreen.main
-        } else {
-            return NSScreen.main
-        }
+        return NSScreen.screenWithMouse ?? NSScreen.main
     }
 
     /// A Boolean value that indicates whether the section is hidden.
@@ -155,8 +151,10 @@ final class MenuBarSection {
                 if let screenForIceBar {
                     await iceBarPanel?.show(section: .alwaysHidden, on: screenForIceBar)
                 }
-                for section in appState.menuBarManager.sections {
-                    section.controlItem.state = .hideItems
+                if !appState.settingsManager.generalSettingsManager.usesInlineLeftCollapse {
+                    for section in appState.menuBarManager.sections {
+                        section.controlItem.state = .hideItems
+                    }
                 }
             }
         case .visible:
@@ -199,8 +197,10 @@ final class MenuBarSection {
         iceBarPanel?.close()
         switch name {
         case _ where useIceBar:
-            for section in appState.menuBarManager.sections {
-                section.controlItem.state = .hideItems
+            if !appState.settingsManager.generalSettingsManager.usesInlineLeftCollapse {
+                for section in appState.menuBarManager.sections {
+                    section.controlItem.state = .hideItems
+                }
             }
         case .visible:
             guard

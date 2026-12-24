@@ -13,7 +13,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/mryoshq/klean/releases/latest"><img alt="Release v1.0.0" src="https://img.shields.io/badge/Release-v1.0.0-0ea5e9?style=flat-square"></a>
+  <a href="https://github.com/mryoshq/klean/releases/latest"><img alt="Release v1.0.1" src="https://img.shields.io/badge/Release-v1.0.1-0ea5e9?style=flat-square"></a>
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-0f172a?style=flat-square&logo=apple&logoColor=white">
   <img alt="SwiftPM Native" src="https://img.shields.io/badge/Build-SwiftPM%20(No%20Xcode)-14b8a6?style=flat-square&logo=swift&logoColor=white">
   <img alt="macOS 15 Hardened" src="https://img.shields.io/badge/macOS%2015-Hardened-38bdf8?style=flat-square">
@@ -43,8 +43,8 @@
 <table>
   <tr>
     <td width="50%" valign="top">
-      <strong>Sections, Layout Editor &amp; Klean Bar</strong><br>
-      Organize menu bar icons across <strong>Visible</strong>, <strong>Hidden</strong>, and <strong>Always-Hidden</strong> sections, drag-and-drop items in the Layout Editor, or reveal hidden items cleanly in the floating <strong>Klean Bar</strong> below notched screens.
+      <strong>3-Tier Controls &amp; Floating Klean Bar</strong><br>
+      <strong>Left-click</strong> <code>&lt;|</code> to collapse/expand icons to its left inline, <strong>hover</strong> over <code>&lt;|</code> to reveal the floating <strong>Klean Bar</strong> underneath, and <strong>right-click or double-click</strong> to open the Klean menu (all configurable in Settings).
     </td>
     <td width="50%" valign="top">
       <strong>Hardened for macOS 15 Sequoia</strong><br>
@@ -90,7 +90,7 @@ brew install --cask mryoshq/tap/klean
 
 *(If Homebrew prompts about third-party tap trust, run `brew trust mryoshq/tap` first. Because Klean is open-source and ad-hoc signed, if macOS Gatekeeper flags first launch, clear quarantine once with `xattr -dr com.apple.quarantine /Applications/Klean.app`.)*
 
-You can also download `Klean-1.0.0-arm64.dmg` directly from [GitHub Releases](https://github.com/mryoshq/klean/releases/latest).
+You can also download `Klean-1.0.1-arm64.dmg` directly from [GitHub Releases](https://github.com/mryoshq/klean/releases/latest).
 
 ### Build From Source
 

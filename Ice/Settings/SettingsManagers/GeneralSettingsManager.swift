@@ -5,6 +5,30 @@
 
 import Combine
 import Foundation
+import SwiftUI
+
+/// Configurable action performed when clicking the Klean menu bar icon.
+enum KleanIconAction: Int, CaseIterable, Identifiable {
+    case toggleLeftItems = 0
+    case toggleKleanBar = 1
+    case openMenu = 2
+    case none = 3
+
+    var id: Int { rawValue }
+
+    var localized: LocalizedStringKey {
+        switch self {
+        case .toggleLeftItems:
+            "Hide / show icons left of Klean"
+        case .toggleKleanBar:
+            "Toggle Klean Bar (second bar)"
+        case .openMenu:
+            "Open Klean menu"
+        case .none:
+            "Do nothing"
+        }
+    }
+}
 
 @MainActor
 final class GeneralSettingsManager: ObservableObject {
@@ -22,6 +46,21 @@ final class GeneralSettingsManager: ObservableObject {
     /// A Boolean value that indicates whether custom Ice icons
     /// should be rendered as template images.
     @Published var customIceIconIsTemplate = false
+
+    /// Action triggered by left-clicking the Klean menu bar icon.
+    @Published var iceIconLeftClickAction: KleanIconAction = .toggleLeftItems
+
+    /// Action triggered by right-clicking the Klean menu bar icon.
+    @Published var iceIconRightClickAction: KleanIconAction = .openMenu
+
+    /// A Boolean value that indicates whether hovering over the Klean icon
+    /// opens the floating Klean Bar below the menu bar.
+    @Published var showKleanBarOnIconHover = true
+
+    /// Whether either click action uses inline left-of-Klean collapsing.
+    var usesInlineLeftCollapse: Bool {
+        iceIconLeftClickAction == .toggleLeftItems || iceIconRightClickAction == .toggleLeftItems
+    }
 
     /// A Boolean value that indicates whether to show hidden items
     /// in a separate bar below the menu bar.
@@ -83,6 +122,7 @@ final class GeneralSettingsManager: ObservableObject {
     private func loadInitialState() {
         Defaults.ifPresent(key: .showIceIcon, assign: &showIceIcon)
         Defaults.ifPresent(key: .customIceIconIsTemplate, assign: &customIceIconIsTemplate)
+        Defaults.ifPresent(key: .showKleanBarOnIconHover, assign: &showKleanBarOnIconHover)
         Defaults.ifPresent(key: .useIceBar, assign: &useIceBar)
         Defaults.ifPresent(key: .showOnClick, assign: &showOnClick)
         Defaults.ifPresent(key: .showOnHover, assign: &showOnHover)
@@ -100,6 +140,21 @@ final class GeneralSettingsManager: ObservableObject {
             if let strategy = RehideStrategy(rawValue: rawValue) {
                 rehideStrategy = strategy
             }
+        }
+        Defaults.ifPresent(key: .iceIconLeftClickAction) { rawValue in
+            if let action = KleanIconAction(rawValue: rawValue) {
+                iceIconLeftClickAction = action
+            }
+        }
+        Defaults.ifPresent(key: .iceIconRightClickAction) { rawValue in
+            if let action = KleanIconAction(rawValue: rawValue) {
+                iceIconRightClickAction = action
+            }
+        }
+
+        if usesInlineLeftCollapse, let appState {
+            appState.menuBarManager.section(withName: .visible)?.controlItem.state = .showItems
+            appState.menuBarManager.section(withName: .hidden)?.controlItem.state = .showItems
         }
 
         if let data = Defaults.data(forKey: .iceIcon) {
@@ -146,6 +201,27 @@ final class GeneralSettingsManager: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { isTemplate in
                 Defaults.set(isTemplate, forKey: .customIceIconIsTemplate)
+            }
+            .store(in: &c)
+
+        $iceIconLeftClickAction
+            .receive(on: DispatchQueue.main)
+            .sink { action in
+                Defaults.set(action.rawValue, forKey: .iceIconLeftClickAction)
+            }
+            .store(in: &c)
+
+        $iceIconRightClickAction
+            .receive(on: DispatchQueue.main)
+            .sink { action in
+                Defaults.set(action.rawValue, forKey: .iceIconRightClickAction)
+            }
+            .store(in: &c)
+
+        $showKleanBarOnIconHover
+            .receive(on: DispatchQueue.main)
+            .sink { showOnIconHover in
+                Defaults.set(showOnIconHover, forKey: .showKleanBarOnIconHover)
             }
             .store(in: &c)
 

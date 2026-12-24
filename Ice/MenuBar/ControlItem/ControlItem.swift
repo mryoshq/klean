@@ -94,7 +94,7 @@ final class ControlItem {
             case .hidden:
                 StatusItemDefaults[.preferredPosition, autosaveName] = 1
             case .alwaysHidden:
-                break
+                StatusItemDefaults[.preferredPosition, autosaveName] = 2
             }
         }
 
@@ -264,22 +264,26 @@ final class ControlItem {
                 }
                 .store(in: &c)
 
-            appState.settingsManager.generalSettingsManager.$useIceBar
-                .receive(on: DispatchQueue.main)
-                .sink { [weak self] useIceBar in
-                    guard
-                        let self,
-                        let button = statusItem.button
-                    else {
-                        return
-                    }
-                    if useIceBar {
-                        button.sendAction(on: [.leftMouseDown, .rightMouseUp])
-                    } else {
-                        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-                    }
+            Publishers.CombineLatest3(
+                appState.settingsManager.generalSettingsManager.$useIceBar,
+                appState.settingsManager.generalSettingsManager.$iceIconLeftClickAction,
+                appState.settingsManager.generalSettingsManager.$iceIconRightClickAction
+            )
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] useIceBar, leftAction, rightAction in
+                guard
+                    let self,
+                    let button = statusItem.button
+                else {
+                    return
                 }
-                .store(in: &c)
+                if useIceBar || leftAction == .toggleKleanBar || rightAction == .toggleKleanBar {
+                    button.sendAction(on: [.leftMouseDown, .rightMouseUp])
+                } else {
+                    button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+                }
+            }
+            .store(in: &c)
 
             appState.settingsManager.advancedSettingsManager.$showSectionDividers
                 .receive(on: DispatchQueue.main)
@@ -345,7 +349,7 @@ final class ControlItem {
             // Enable the cell, as it may have been previously disabled.
             button.cell?.isEnabled = true
             let icon = appState.settingsManager.generalSettingsManager.iceIcon
-            // We can usually just set the image directly from the icon.
+            // Reflect inline left-of-Klean collapse/expand state only (not floating Klean Bar state).
             button.image = switch state {
             case .hideItems: icon.hidden.nsImage(for: appState)
             case .showItems: icon.visible.nsImage(for: appState)
@@ -394,23 +398,79 @@ final class ControlItem {
         else {
             return
         }
+        let modifiers = NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if modifiers.contains(.command) {
+            return
+        }
         switch event.type {
         case .leftMouseDown, .leftMouseUp:
-            if NSEvent.modifierFlags == .control {
-                statusItem.showMenu(createMenu(with: appState))
+            if modifiers.contains(.control) {
+                openContextMenu(with: appState)
             } else if
-                NSEvent.modifierFlags == .option,
+                modifiers.contains(.option),
                 appState.settingsManager.advancedSettingsManager.canToggleAlwaysHiddenSection
             {
-                if let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden) {
+                if appState.settingsManager.generalSettingsManager.useIceBar {
+                    appState.menuBarManager.toggleFloatingKleanBar()
+                } else if let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden) {
                     alwaysHiddenSection.toggle()
+                }
+            } else if identifier == .iceIcon {
+                if event.clickCount == 2 {
+                    // Undo the first click's toggle so double-clicking opens the menu cleanly without flipping state.
+                    if appState.settingsManager.generalSettingsManager.iceIconLeftClickAction == .toggleLeftItems {
+                        appState.menuBarManager.toggleInlineHiddenSection()
+                    }
+                    openContextMenu(with: appState)
+                } else {
+                    performIconAction(
+                        appState.settingsManager.generalSettingsManager.iceIconLeftClickAction,
+                        appState: appState
+                    )
                 }
             } else {
                 section?.toggle()
             }
         case .rightMouseUp:
-            statusItem.showMenu(createMenu(with: appState))
+            if modifiers.contains(.control) || modifiers.contains(.option) {
+                openContextMenu(with: appState)
+            } else if identifier == .iceIcon {
+                performIconAction(
+                    appState.settingsManager.generalSettingsManager.iceIconRightClickAction,
+                    appState: appState
+                )
+            } else {
+                openContextMenu(with: appState)
+            }
         default:
+            break
+        }
+    }
+
+    /// Closes any open floating Klean Bar and displays the Klean context menu.
+    private func openContextMenu(with appState: AppState) {
+        appState.eventManager.cancelHoverTasks()
+        appState.menuBarManager.iceBarPanel.close()
+        statusItem.showMenu(createMenu(with: appState))
+    }
+
+    /// Executes a configured click action for the Klean menu bar icon.
+    private func performIconAction(_ action: KleanIconAction, appState: AppState) {
+        switch action {
+        case .toggleLeftItems:
+            appState.menuBarManager.toggleInlineHiddenSection()
+        case .toggleKleanBar:
+            if appState.settingsManager.generalSettingsManager.useIceBar {
+                appState.menuBarManager.toggleFloatingKleanBar()
+            } else if let alwaysHiddenSection = appState.menuBarManager.section(withName: .alwaysHidden),
+                      alwaysHiddenSection.isEnabled {
+                alwaysHiddenSection.toggle()
+            } else {
+                section?.toggle()
+            }
+        case .openMenu:
+            openContextMenu(with: appState)
+        case .none:
             break
         }
     }

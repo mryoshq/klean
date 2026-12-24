@@ -71,6 +71,21 @@ struct MenuBarLayoutSettingsPane: View {
         }
     }
 
+    private func sectionSubtitle(for name: MenuBarSection.Name) -> String {
+        switch name {
+        case .visible:
+            "Always visible to the right of Klean"
+        case .hidden:
+            if appState.settingsManager.generalSettingsManager.usesInlineLeftCollapse {
+                "Collapsible strip left of Klean (toggled inline)"
+            } else {
+                "Hidden from the menu bar until revealed"
+            }
+        case .alwaysHidden:
+            "Dedicated second bar (Klean Bar below)"
+        }
+    }
+
     @ViewBuilder
     private func layoutBar(for section: MenuBarSection.Name) -> some View {
         if
@@ -78,9 +93,14 @@ struct MenuBarLayoutSettingsPane: View {
             section.isEnabled
         {
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(section.name.displayString) Section")
-                    .font(.system(size: 14))
-                    .padding(.leading, 2)
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text("\(section.name.displayString) Section")
+                        .font(.system(size: 14, weight: .medium))
+                    Text(sectionSubtitle(for: section.name))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.leading, 2)
 
                 LayoutBar(section: section)
                     .environmentObject(appState.imageCache)
