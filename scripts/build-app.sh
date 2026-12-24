@@ -51,8 +51,8 @@ if [ -f "$ROOT_DIR/assets/brand/Klean.icns" ]; then
 else
   ICON_PLIST=""
 fi
-if [ -d "$ROOT_DIR/Ice/BrandResources" ]; then
-  cp "$ROOT_DIR/Ice/BrandResources/"*.png "$RESOURCES_DIR/" 2>/dev/null || true
+if [ -d "$ROOT_DIR/Klean/BrandResources" ]; then
+  cp "$ROOT_DIR/Klean/BrandResources/"*.png "$RESOURCES_DIR/" 2>/dev/null || true
 fi
 if [ -d "$BIN_DIR/Klean_Klean.bundle" ]; then
   cp -R "$BIN_DIR/Klean_Klean.bundle" "$RESOURCES_DIR/"
@@ -79,9 +79,9 @@ ${ICON_PLIST}
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>${KLEAN_VERSION:-1.0.2}</string>
+    <string>${KLEAN_VERSION:-1.1.0}</string>
     <key>CFBundleVersion</key>
-    <string>${KLEAN_BUILD:-3}</string>
+    <string>${KLEAN_BUILD:-4}</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
@@ -89,7 +89,7 @@ ${ICON_PLIST}
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
-    <string>Klean — Based on Ice (MIT License)</string>
+    <string>© 2026 Klean (MIT License)</string>
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
 </dict>

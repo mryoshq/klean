@@ -48,7 +48,7 @@ cask "${SLUG}" do
 
   url "https://github.com/mryoshq/${SLUG}/releases/download/v#{version}/${APP_NAME}-#{version}-${ARCH}.dmg"
   name "${APP_NAME}"
-  desc "Lean, de-bloated macOS menu bar manager forked from Ice"
+  desc "Lean, native macOS menu bar manager with 3-tier controls and floating Klean Bar"
   homepage "https://github.com/mryoshq/${SLUG}"
 
   livecheck do

@@ -22,7 +22,7 @@ let package = Package(
                 .product(name: "CompactSlider", package: "CompactSlider"),
                 .product(name: "Ifrit", package: "Ifrit")
             ],
-            path: "Ice",
+            path: "Klean",
             resources: [
                 .process("BrandResources")
             ],
