@@ -9,7 +9,7 @@
 <h3>Hide clutter. Reveal on demand. Effortless control for your macOS menu bar.</h3>
 
 <p>
-  A lean, native macOS menu bar manager built in SwiftPM (no Xcode IDE required), hardened for macOS 15 Sequoia, and free of background updater bloat.
+  A lean, native macOS menu bar manager forked from <a href="https://github.com/jordanbaird/Ice"><strong>Ice</strong></a> by Jordan Baird — built in pure SwiftPM (no Xcode IDE required), hardened for macOS 15 Sequoia, and free of background updater bloat.
 </p>
 
 <p>
@@ -17,7 +17,7 @@
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-0f172a?style=flat-square&logo=apple&logoColor=white">
   <img alt="SwiftPM Native" src="https://img.shields.io/badge/Build-SwiftPM%20(No%20Xcode)-14b8a6?style=flat-square&logo=swift&logoColor=white">
   <img alt="macOS 15 Hardened" src="https://img.shields.io/badge/macOS%2015-Hardened-38bdf8?style=flat-square">
-  <img alt="License MIT" src="https://img.shields.io/badge/License-MIT-22c55e?style=flat-square">
+  <a href="LICENSE"><img alt="License GPL-3.0" src="https://img.shields.io/badge/License-GPL--3.0-22c55e?style=flat-square"></a>
 </p>
 
 <p>
@@ -149,7 +149,16 @@ klean/
 
 ---
 
+## Attribution, Contributing & License
+
+- **Upstream Origin**: Klean is an independent fork of [Ice](https://github.com/jordanbaird/Ice) by **Jordan Baird** (forked from commit `7e736a0`). See [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for the complete fork lineage, list of modifications, and third-party package credits.
+- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md) for local SwiftPM build guidelines and upstream contribution notes.
+- **Security & Privacy**: See [SECURITY.md](SECURITY.md).
+- **License**: Released under the [GNU General Public License v3.0](LICENSE) in compliance with upstream Ice.
+
+---
+
 <div align="center">
   <img alt="Klean Mark" src="assets/brand/klean-mark-transparent-256px.png" width="32"><br>
-  <sub>Released under the <a href="LICENSE">MIT License</a>.</sub>
+  <sub>Forked from <a href="https://github.com/jordanbaird/Ice">Ice</a> &middot; Released under the <a href="LICENSE">GNU GPL-3.0 License</a>.</sub>
 </div>

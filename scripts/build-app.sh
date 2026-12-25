@@ -91,7 +91,7 @@ ${ICON_PLIST}
     <key>NSHighResolutionCapable</key>
     <true/>
     <key>NSHumanReadableCopyright</key>
-    <string>© 2026 Klean (MIT License)</string>
+    <string>© 2023–2026 Jordan Baird &amp; Klean Contributors (GPL-3.0 · Fork of Ice)</string>
     <key>NSSupportsAutomaticGraphicsSwitching</key>
     <true/>
 </dict>

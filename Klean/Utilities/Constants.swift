@@ -13,7 +13,7 @@ enum Constants {
     static let buildString = Bundle.main.buildString ?? "1"
 
     /// The user-readable copyright string in the app's bundle.
-    static let copyrightString = Bundle.main.copyrightString ?? "© 2026 Klean (MIT License)"
+    static let copyrightString = Bundle.main.copyrightString ?? "© 2023–2026 Jordan Baird & Klean Contributors (GPL-3.0)"
 
     /// The bundle identifier of the app.
     static let bundleIdentifier = Bundle.main.bundleIdentifier ?? "com.mryoshq.klean"
