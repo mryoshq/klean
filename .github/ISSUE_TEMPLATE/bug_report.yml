@@ -1,0 +1,26 @@
+name: Bug report
+description: Report a reproducible bug or macOS menu bar issue
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Klean version & install method
+      placeholder: "e.g. v1.2.1 via Homebrew Cask / local signed build"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version & display setup
+      placeholder: "e.g. macOS 15.8.3, notched MacBook Pro + external monitor"
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Describe the issue and steps to reproduce.
+    validations:
+      required: true

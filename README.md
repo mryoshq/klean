@@ -152,7 +152,7 @@ klean/
 ## Attribution, Contributing & License
 
 - **Upstream Origin**: Klean is an independent fork of [Ice](https://github.com/jordanbaird/Ice) by **Jordan Baird** (forked from commit `7e736a0`). See [ACKNOWLEDGMENTS.md](ACKNOWLEDGMENTS.md) for the complete fork lineage, list of modifications, and third-party package credits.
-- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md) for local SwiftPM build guidelines and upstream contribution notes.
+- **Contributing**: See [CONTRIBUTING.md](CONTRIBUTING.md) and [CHANGELOG.md](CHANGELOG.md) for local SwiftPM build guidelines and release history.
 - **Security & Privacy**: See [SECURITY.md](SECURITY.md).
 - **License**: Released under the [GNU General Public License v3.0](LICENSE) in compliance with upstream Ice.
 
