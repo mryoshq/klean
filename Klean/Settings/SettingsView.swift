@@ -85,21 +85,42 @@ struct SettingsView: View {
         let hasA11y = appState.permissionsManager.accessibilityPermission.hasPermission
         let hasScreen = appState.permissionsManager.screenRecordingPermission.hasPermission
 
-        HStack(spacing: 8) {
-            HStack(spacing: 5) {
-                Circle()
-                    .fill(hasA11y ? KleanTheme.accent : Color.orange)
-                    .frame(width: 6, height: 6)
-                Circle()
-                    .fill(hasScreen ? KleanTheme.teal : Color.secondary.opacity(0.4))
-                    .frame(width: 6, height: 6)
-                Text(hasA11y && hasScreen ? "Active" : (hasA11y ? "Limited" : "Setup"))
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.secondary)
+        HStack(spacing: 6) {
+            Button {
+                if !(hasA11y && hasScreen) {
+                    appState.bringPermissionsWindowToFront()
+                }
+            } label: {
+                HStack(spacing: 5) {
+                    Circle()
+                        .fill(hasA11y ? KleanTheme.accent : Color.orange)
+                        .frame(width: 6, height: 6)
+                    Circle()
+                        .fill(hasScreen ? KleanTheme.teal : Color.secondary.opacity(0.4))
+                        .frame(width: 6, height: 6)
+                    Text(hasA11y && hasScreen ? "Active" : (hasA11y ? "Limited" : "Setup"))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundStyle(.secondary)
+                }
             }
-            .help("Accessibility: \(hasA11y ? "Granted" : "Required") | Screen Recording: \(hasScreen ? "Granted" : "Optional")")
+            .buttonStyle(.plain)
+            .help(hasA11y && hasScreen
+                ? "Accessibility & Screen Recording granted"
+                : "Click to open Klean Permissions setup")
 
             Spacer()
+
+            Button {
+                AppRelauncher.relaunch(reopenSettings: true)
+            } label: {
+                Image(systemName: "arrow.clockwise")
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 24, height: 24)
+                    .background(Color.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 6, style: .continuous))
+            }
+            .buttonStyle(.plain)
+            .help("Relaunch Klean")
 
             Button {
                 NSApp.terminate(nil)

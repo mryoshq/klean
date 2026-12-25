@@ -1,32 +1,27 @@
 //
 //  PermissionsManager.swift
-//  Ice
+//  Klean
 //
 
 import Combine
 import Foundation
 
-/// A type that manages the permissions of the app.
+/// Manages the macOS privacy permissions required by Klean.
 @MainActor
 final class PermissionsManager: ObservableObject {
-    /// The state of the granted permissions for the app.
-    enum PermissionsState {
+    enum PermissionsState: Equatable {
         case missingPermissions
         case hasAllPermissions
         case hasRequiredPermissions
     }
 
-    /// The state of the granted permissions for the app.
-    @Published var permissionsState = PermissionsState.missingPermissions
+    @Published private(set) var permissionsState: PermissionsState = .missingPermissions
 
     let accessibilityPermission: AccessibilityPermission
-
     let screenRecordingPermission: ScreenRecordingPermission
-
     let allPermissions: [Permission]
 
     private(set) weak var appState: AppState?
-
     private var cancellables = Set<AnyCancellable>()
 
     var requiredPermissions: [Permission] {
@@ -41,6 +36,7 @@ final class PermissionsManager: ObservableObject {
             accessibilityPermission,
             screenRecordingPermission,
         ]
+        recomputeState()
         configureCancellables()
     }
 
@@ -53,23 +49,41 @@ final class PermissionsManager: ObservableObject {
         )
         .receive(on: DispatchQueue.main)
         .sink { [weak self] in
-            guard let self else {
-                return
-            }
-            if allPermissions.allSatisfy({ $0.hasPermission }) {
-                permissionsState = .hasAllPermissions
-            } else if requiredPermissions.allSatisfy({ $0.hasPermission }) {
-                permissionsState = .hasRequiredPermissions
-            } else {
-                permissionsState = .missingPermissions
-            }
+            self?.recomputeState()
         }
         .store(in: &c)
 
         cancellables = c
     }
 
-    /// Stops running all permissions checks.
+    func recomputeState() {
+        let next: PermissionsState
+        if allPermissions.allSatisfy({ $0.hasPermission }) {
+            next = .hasAllPermissions
+        } else if requiredPermissions.allSatisfy({ $0.hasPermission }) {
+            next = .hasRequiredPermissions
+        } else {
+            next = .missingPermissions
+        }
+        if permissionsState != next {
+            permissionsState = next
+        }
+    }
+
+    func refreshAll() {
+        for permission in allPermissions {
+            permission.refreshNow()
+        }
+        recomputeState()
+    }
+
+    func startAllChecks() {
+        for permission in allPermissions {
+            permission.startCheckingIfNeeded()
+        }
+        recomputeState()
+    }
+
     func stopAllChecks() {
         for permission in allPermissions {
             permission.stopCheck()

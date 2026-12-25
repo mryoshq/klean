@@ -54,6 +54,9 @@ final class AppState: ObservableObject {
     /// A Boolean value that indicates whether the "ShowOnHover" feature is prevented.
     private(set) var isShowOnHoverPrevented = false
 
+    /// Prevents double-running setup when onboarding completes after a partial setup.
+    private var didPerformSetup = false
+
     /// Storage for internal observers.
     private var cancellables = Set<AnyCancellable>()
 
@@ -191,6 +194,8 @@ final class AppState: ObservableObject {
 
     /// Sets up the app state.
     func performSetup() {
+        guard !didPerformSetup else { return }
+        didPerformSetup = true
         configureCancellables()
         permissionsManager.stopAllChecks()
         menuBarManager.performSetup()
@@ -248,6 +253,16 @@ final class AppState: ObservableObject {
     func openPermissionsWindow() {
         with(EnvironmentValues()) { environment in
             environment.openWindow(id: Constants.permissionsWindowID)
+        }
+    }
+
+    /// Opens the permissions window and brings it reliably in front of System Settings.
+    func bringPermissionsWindowToFront() {
+        openPermissionsWindow()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
+            NSApp.activate(ignoringOtherApps: true)
+            self?.permissionsWindow?.orderFrontRegardless()
+            self?.permissionsWindow?.makeKeyAndOrderFront(nil)
         }
     }
 

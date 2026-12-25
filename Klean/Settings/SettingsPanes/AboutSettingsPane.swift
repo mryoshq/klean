@@ -139,6 +139,13 @@ struct AboutSettingsPane: View {
 
             Spacer()
 
+            Button {
+                AppRelauncher.relaunch(reopenSettings: true)
+            } label: {
+                Label("Relaunch", systemImage: "arrow.clockwise")
+            }
+            .buttonStyle(.bordered)
+
             Button(role: .destructive) {
                 NSApp.terminate(nil)
             } label: {

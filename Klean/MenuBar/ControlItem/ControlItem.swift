@@ -553,6 +553,13 @@ final class ControlItem {
 
         menu.addItem(.separator())
 
+        let relaunchItem = NSMenuItem(
+            title: "Relaunch Klean",
+            action: #selector(AppDelegate.relaunchApp),
+            keyEquivalent: ""
+        )
+        menu.addItem(relaunchItem)
+
         let quitItem = NSMenuItem(
             title: "Quit Klean",
             action: #selector(NSApp.terminate),

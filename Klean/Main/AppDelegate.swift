@@ -1,6 +1,6 @@
 //
 //  AppDelegate.swift
-//  Ice
+//  Klean
 //
 
 import SwiftUI
@@ -30,7 +30,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
-        // Dismiss the windows.
+        // Dismiss any restored windows cleanly before routing startup.
         appState.dismissSettingsWindow()
         appState.dismissPermissionsWindow()
 
@@ -41,20 +41,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        // Perform setup after a small delay to ensure that the settings window
-        // has been assigned.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
+        let resumedFromOnboarding = AppRelauncher.consumeRecentOnboardingRelaunch()
+        let reopenSettings = AppRelauncher.consumeReopenSettings()
+
+        // Perform setup after a small delay so SwiftUI scenes finish attaching.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.12) {
             guard !appState.isPreview else {
                 return
             }
-            // If we have the required permissions, set up the shared app state.
-            // Otherwise, open the permissions window.
+            appState.permissionsManager.refreshAll()
+
             switch appState.permissionsManager.permissionsState {
-            case .hasAllPermissions, .hasRequiredPermissions:
+            case .hasAllPermissions:
                 appState.performSetup()
+                if resumedFromOnboarding || reopenSettings {
+                    self.openSettingsWindow()
+                }
+            case .hasRequiredPermissions:
+                if resumedFromOnboarding {
+                    appState.activate(withPolicy: .regular)
+                    appState.bringPermissionsWindowToFront()
+                } else {
+                    appState.performSetup()
+                    if reopenSettings {
+                        self.openSettingsWindow()
+                    }
+                }
             case .missingPermissions:
                 appState.activate(withPolicy: .regular)
-                appState.openPermissionsWindow()
+                appState.bringPermissionsWindowToFront()
             }
         }
     }
@@ -70,7 +85,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        openSettingsWindow()
+        guard let appState else { return true }
+        appState.permissionsManager.refreshAll()
+        if appState.permissionsManager.permissionsState == .missingPermissions {
+            appState.activate(withPolicy: .regular)
+            appState.bringPermissionsWindowToFront()
+        } else {
+            openSettingsWindow()
+        }
         return true
     }
 
@@ -91,11 +113,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             Logger.appDelegate.error("Failed to open settings window")
             return
         }
-        // Small delay makes this more reliable.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             appState.activate(withPolicy: .regular)
             appState.openSettingsWindow()
         }
+    }
+
+    /// Cleanly quits and relaunches Klean after this PID exits.
+    @objc func relaunchApp() {
+        AppRelauncher.relaunch()
     }
 }
 

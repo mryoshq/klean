@@ -1,6 +1,6 @@
 //
 //  PermissionsView.swift
-//  Ice
+//  Klean
 //
 
 import SwiftUI
@@ -8,213 +8,327 @@ import SwiftUI
 struct PermissionsView: View {
     @EnvironmentObject var permissionsManager: PermissionsManager
 
-    private var continueButtonText: LocalizedStringKey {
-        if case .hasRequiredPermissions = permissionsManager.permissionsState {
-            "Continue in Limited Mode"
-        } else {
-            "Continue"
-        }
+    private var grantedCount: Int {
+        permissionsManager.allPermissions.filter { $0.hasPermission }.count
     }
 
-    private var continueButtonForegroundStyle: some ShapeStyle {
-        if case .hasRequiredPermissions = permissionsManager.permissionsState {
-            AnyShapeStyle(.yellow)
-        } else {
-            AnyShapeStyle(.primary)
-        }
+    private var totalCount: Int {
+        permissionsManager.allPermissions.count
+    }
+
+    private var canContinue: Bool {
+        permissionsManager.permissionsState != .missingPermissions
+    }
+
+    private var hasAll: Bool {
+        permissionsManager.permissionsState == .hasAllPermissions
+    }
+
+    private var showRelaunchBanner: Bool {
+        !permissionsManager.screenRecordingPermission.hasPermission && (
+            permissionsManager.screenRecordingPermission.hasRequested
+            || permissionsManager.accessibilityPermission.hasPermission
+        )
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            headerView
-                .padding(.vertical)
+            LinearGradient(
+                colors: [KleanTheme.accent.opacity(0.85), KleanTheme.teal.opacity(0.75), .clear],
+                startPoint: .leading,
+                endPoint: .trailing
+            )
+            .frame(height: 2.5)
 
-            explanationView
-            permissionsGroupStack
-
-            footerView
-                .padding(.vertical)
-        }
-        .padding(.horizontal)
-        .fixedSize()
-        .readWindow { window in
-            guard let window else {
-                return
-            }
-            window.styleMask.remove([.closable, .miniaturizable])
-            if let contentView = window.contentView {
-                with(contentView.safeAreaInsets) { insets in
-                    insets.bottom = -insets.bottom
-                    insets.left = -insets.left
-                    insets.right = -insets.right
-                    insets.top = -insets.top
-                    contentView.additionalSafeAreaInsets = insets
+            VStack(alignment: .leading, spacing: 14) {
+                headerView
+                permissionsList
+                if showRelaunchBanner {
+                    relaunchHintBanner
                 }
+                footerView
             }
+            .padding(20)
+        }
+        .frame(width: 492)
+        .fixedSize(horizontal: true, vertical: true)
+        .tint(KleanTheme.accent)
+        .onAppear {
+            permissionsManager.startAllChecks()
+        }
+        .readWindow { window in
+            guard let window else { return }
+            window.isMovableByWindowBackground = true
+            window.center()
         }
     }
 
     @ViewBuilder
     private var headerView: some View {
-        Label {
-            Text("Permissions")
-                .font(.system(size: 36))
-        } icon: {
+        HStack(spacing: 12) {
             if let nsImage = NSImage(named: NSImage.applicationIconName) {
                 Image(nsImage: nsImage)
                     .resizable()
+                    .interpolation(.high)
                     .aspectRatio(contentMode: .fit)
-                    .frame(width: 75, height: 75)
+                    .frame(width: 50, height: 50)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .shadow(color: .black.opacity(0.22), radius: 5, y: 2)
             }
+
+            VStack(alignment: .leading, spacing: 3) {
+                HStack(spacing: 8) {
+                    Text("Klean Setup")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(.primary)
+
+                    progressPill
+                }
+
+                Text("Grant macOS menu bar permissions once. 100% local — zero data leaves your Mac.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 0)
         }
     }
 
     @ViewBuilder
-    private var explanationView: some View {
-        IceSection {
-            VStack {
-                Text("Klean needs permission to manage the menu bar.")
-                Text("Absolutely no personal information is collected or stored.")
-                    .bold()
-                    .foregroundStyle(.red)
-            }
-            .padding()
+    private var progressPill: some View {
+        HStack(spacing: 5) {
+            Circle()
+                .fill(hasAll ? KleanTheme.accent : (canContinue ? KleanTheme.teal : Color.orange))
+                .frame(width: 6, height: 6)
+            Text(hasAll ? "All Set" : "\(grantedCount) of \(totalCount) Ready")
+                .font(.system(size: 10.5, weight: .semibold))
+                .foregroundStyle(hasAll ? KleanTheme.accent : .secondary)
         }
-        .font(.title3)
-        .padding(.bottom, 10)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(
+            hasAll ? KleanTheme.accentSoft : Color.primary.opacity(0.06),
+            in: Capsule()
+        )
     }
 
     @ViewBuilder
-    private var permissionsGroupStack: some View {
-        VStack(spacing: 7.5) {
+    private var permissionsList: some View {
+        VStack(spacing: 10) {
             ForEach(permissionsManager.allPermissions) { permission in
-                PermissionBoxView(permission: permission)
+                PermissionStepCard(permission: permission)
             }
         }
+    }
+
+    @ViewBuilder
+    private var relaunchHintBanner: some View {
+        HStack(alignment: .center, spacing: 10) {
+            Image(systemName: "arrow.triangle.2.circlepath.circle.fill")
+                .font(.system(size: 15))
+                .foregroundStyle(KleanTheme.teal)
+
+            Text("Already toggled Screen Recording ON in System Settings? macOS requires a quick relaunch to activate it.")
+                .font(.system(size: 11.5))
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Spacer(minLength: 4)
+
+            Button("Relaunch") {
+                AppRelauncher.relaunch(fromOnboarding: true)
+            }
+            .buttonStyle(.bordered)
+            .controlSize(.small)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .background(KleanTheme.teal.opacity(0.09), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .strokeBorder(KleanTheme.teal.opacity(0.24), lineWidth: 0.75)
+        )
     }
 
     @ViewBuilder
     private var footerView: some View {
-        HStack {
-            quitButton
-            relaunchButton
-            continueButton
-        }
-        .controlSize(.large)
-    }
+        HStack(spacing: 8) {
+            Button("Quit") {
+                AppRelauncher.clearOnboardingInProgress()
+                NSApp.terminate(nil)
+            }
+            .buttonStyle(.bordered)
 
-    @ViewBuilder
-    private var quitButton: some View {
-        Button {
-            NSApp.terminate(nil)
-        } label: {
-            Text("Quit")
-                .frame(maxWidth: .infinity)
-        }
-    }
+            Button {
+                AppRelauncher.relaunch(fromOnboarding: true)
+            } label: {
+                Label("Relaunch", systemImage: "arrow.clockwise")
+            }
+            .buttonStyle(.bordered)
+            .help("Cleanly quit and restart Klean to apply newly toggled macOS permissions")
 
-    @ViewBuilder
-    private var relaunchButton: some View {
-        Button {
-            let bundleURL = Bundle.main.bundleURL
-            let config = NSWorkspace.OpenConfiguration()
-            config.createsNewApplicationInstance = true
-            NSWorkspace.shared.openApplication(at: bundleURL, configuration: config) { _, _ in
-                DispatchQueue.main.async {
-                    NSApp.terminate(nil)
+            Spacer(minLength: 8)
+
+            if hasAll {
+                Button {
+                    finishOnboarding()
+                } label: {
+                    Text("Start Klean")
+                        .fontWeight(.semibold)
+                        .padding(.horizontal, 8)
                 }
+                .buttonStyle(.borderedProminent)
+                .keyboardShortcut(.defaultAction)
+            } else {
+                Button {
+                    finishOnboarding()
+                } label: {
+                    Text(canContinue ? "Continue in Limited Mode" : "Start Klean")
+                        .padding(.horizontal, 4)
+                }
+                .buttonStyle(.bordered)
+                .disabled(!canContinue)
             }
-        } label: {
-            Text("Relaunch")
-                .frame(maxWidth: .infinity)
         }
-        .help("Relaunch Klean after toggling permissions in System Settings")
+        .controlSize(.regular)
+        .padding(.top, 2)
     }
 
-    @ViewBuilder
-    private var continueButton: some View {
-        Button {
-            guard let appState = permissionsManager.appState else {
-                return
-            }
-            appState.performSetup()
-            appState.permissionsWindow?.close()
-            appState.appDelegate?.openSettingsWindow()
-        } label: {
-            Text(continueButtonText)
-                .frame(maxWidth: .infinity)
-                .foregroundStyle(continueButtonForegroundStyle)
-        }
-        .disabled(permissionsManager.permissionsState == .missingPermissions)
+    private func finishOnboarding() {
+        guard let appState = permissionsManager.appState else { return }
+        AppRelauncher.clearOnboardingInProgress()
+        appState.performSetup()
+        appState.dismissPermissionsWindow()
+        appState.permissionsWindow?.close()
+        appState.appDelegate?.openSettingsWindow()
     }
-
 }
 
-private struct PermissionBoxView: View {
+private struct PermissionStepCard: View {
     @EnvironmentObject var permissionsManager: PermissionsManager
-    @Environment(\.openWindow) private var openWindow
     @ObservedObject var permission: Permission
 
+    private var statusColor: Color {
+        if permission.hasPermission {
+            return KleanTheme.accent
+        }
+        return permission.isRequired ? Color.orange : KleanTheme.teal
+    }
+
+    private var statusText: String {
+        if permission.hasPermission {
+            return "Granted"
+        }
+        return permission.isRequired ? "Required" : "Recommended"
+    }
+
     var body: some View {
-        IceSection {
-            VStack(spacing: 10) {
-                Text(permission.title)
-                    .font(.title)
-                    .underline()
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
+                stepBadge
 
-                VStack(spacing: 0) {
-                    Text("Klean needs this to:")
-                        .font(.title3)
-                        .bold()
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 7) {
+                        Text(permission.title)
+                            .font(.system(size: 14, weight: .semibold))
+                            .foregroundStyle(.primary)
 
-                    VStack(alignment: .leading) {
-                        ForEach(permission.details, id: \.self) { detail in
-                            HStack {
-                                Text("•").bold()
-                                Text(detail)
-                            }
-                        }
+                        Text(statusText)
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(statusColor)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 2)
+                            .background(statusColor.opacity(0.14), in: Capsule())
                     }
+
+                    Text(permission.subtitle)
+                        .font(.system(size: 11.5))
+                        .foregroundStyle(.secondary)
                 }
 
-                Button {
-                    guard let appState = permissionsManager.appState else {
-                        return
-                    }
-                    permission.performRequest()
-                    Task {
-                        await permission.waitForPermission()
-                        appState.activate(withPolicy: .regular)
-                        openWindow(id: Constants.permissionsWindowID)
-                    }
-                } label: {
-                    if permission.hasPermission {
-                        Text("Permission Granted")
-                            .foregroundStyle(.green)
-                    } else {
-                        Text("Grant Permission")
-                    }
-                }
-                .allowsHitTesting(!permission.hasPermission)
+                Spacer(minLength: 6)
 
-                if !permission.isRequired {
-                    IceGroupBox {
-                        AnnotationView(
-                            alignment: .center,
-                            font: .callout.bold()
-                        ) {
-                            Label {
-                                Text("Klean can work in a limited mode without this permission.")
-                            } icon: {
-                                Image(systemName: "checkmark.shield")
-                                    .foregroundStyle(.green)
-                            }
-                        }
+                actionControls
+            }
+
+            VStack(alignment: .leading, spacing: 3) {
+                ForEach(permission.details, id: \.self) { detail in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Circle()
+                            .fill(Color.secondary.opacity(0.55))
+                            .frame(width: 4, height: 4)
+                        Text(detail)
+                            .font(.system(size: 11.5))
+                            .foregroundStyle(.secondary)
                     }
                 }
             }
-            .padding(10)
-            .frame(maxWidth: .infinity)
+            .padding(.leading, 38)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(KleanTheme.cardFill, in: RoundedRectangle(cornerRadius: KleanTheme.cardCornerRadius, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: KleanTheme.cardCornerRadius, style: .continuous)
+                .strokeBorder(
+                    permission.hasPermission ? KleanTheme.accent.opacity(0.35) : KleanTheme.cardBorder,
+                    lineWidth: permission.hasPermission ? 1 : 0.75
+                )
+        )
+    }
+
+    @ViewBuilder
+    private var stepBadge: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                .fill(permission.hasPermission ? KleanTheme.accentSoft : Color.primary.opacity(0.06))
+                .frame(width: 28, height: 28)
+
+            if permission.hasPermission {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .bold))
+                    .foregroundStyle(KleanTheme.accent)
+            } else {
+                Text("\(permission.stepNumber)")
+                    .font(.system(size: 12, weight: .bold, design: .rounded))
+                    .foregroundStyle(.primary)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var actionControls: some View {
+        if permission.hasPermission {
+            Label("Ready", systemImage: "checkmark.circle.fill")
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(KleanTheme.accent)
+        } else {
+            HStack(spacing: 6) {
+                if permission.hasRequested {
+                    Button("Open Settings") {
+                        permission.openSystemSettings()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                } else {
+                    Button("Grant") {
+                        triggerGrant()
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.small)
+                }
+            }
+        }
+    }
+
+    private func triggerGrant() {
+        permission.performRequest()
+        Task {
+            await permission.waitForPermission()
+            guard let appState = permissionsManager.appState else { return }
+            appState.activate(withPolicy: .regular)
+            appState.bringPermissionsWindowToFront()
         }
     }
 }

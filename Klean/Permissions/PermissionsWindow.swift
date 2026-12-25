@@ -1,6 +1,6 @@
 //
 //  PermissionsWindow.swift
-//  Ice
+//  Klean
 //
 
 import SwiftUI

@@ -13,7 +13,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/mryoshq/klean/releases/latest"><img alt="Release v1.1.0" src="https://img.shields.io/badge/Release-v1.1.0-1A7F37?style=flat-square"></a>
+  <a href="https://github.com/mryoshq/klean/releases/latest"><img alt="Release v1.2.0" src="https://img.shields.io/badge/Release-v1.2.0-1A7F37?style=flat-square"></a>
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-0f172a?style=flat-square&logo=apple&logoColor=white">
   <img alt="SwiftPM Native" src="https://img.shields.io/badge/Build-SwiftPM%20(No%20Xcode)-14b8a6?style=flat-square&logo=swift&logoColor=white">
   <img alt="macOS 15 Hardened" src="https://img.shields.io/badge/macOS%2015-Hardened-38bdf8?style=flat-square">
@@ -88,7 +88,7 @@ brew install --cask mryoshq/tap/klean
 
 *(If Homebrew prompts about third-party tap trust, run `brew trust mryoshq/tap` first. Because Klean is open-source and ad-hoc signed, if macOS Gatekeeper flags first launch, clear quarantine once with `xattr -dr com.apple.quarantine /Applications/Klean.app`.)*
 
-You can also download `Klean-1.1.0-arm64.dmg` directly from [GitHub Releases](https://github.com/mryoshq/klean/releases/latest).
+You can also download `Klean-1.2.0-arm64.dmg` directly from [GitHub Releases](https://github.com/mryoshq/klean/releases/latest).
 
 ### Build From Source
 
@@ -108,12 +108,12 @@ open ~/Applications/Klean.app
 Build a signed `.app`, macOS `.dmg`, `.zip`, `SHA256SUMS.txt`, and Homebrew Cask locally:
 
 ```bash
-./scripts/release.sh 1.1.0
+./scripts/release.sh 1.2.0
 ```
 
 Outputs are written to `dist/release/`:
-- `Klean-1.1.0-arm64.dmg`
-- `Klean-1.1.0-arm64.zip`
+- `Klean-1.2.0-arm64.dmg`
+- `Klean-1.2.0-arm64.zip`
 - `SHA256SUMS.txt`
 - `klean.rb`
 
@@ -123,6 +123,7 @@ Outputs are written to `dist/release/`:
 
 - **Accessibility** (required): Enables section toggling, layout reordering, and clicking hidden items.
 - **Screen Recording** (optional): Enables item previews inside the Klean Bar, Layout Editor, and Search panel. Klean runs in limited mode without it and never transmits or stores screen data.
+- **Preserving permissions across local upgrades (`$0`)**: Run `./scripts/setup-local-signing.sh` once to create a persistent `"Klean Local Signing"` certificate in your macOS Login Keychain. Future `./scripts/build-app.sh --install-applications` builds automatically sign with it so macOS keeps your Accessibility & Screen Recording grants across upgrades.
 
 ---
 
@@ -140,7 +141,8 @@ klean/
 │   └── screenshots/               # Retina showcase renders
 └── scripts/
     ├── build-app.sh               # Release build, dylib bundling, .app packaging & signing
-    └── release.sh                 # DMG, ZIP, SHA256SUMS & Homebrew Cask generator
+    ├── release.sh                 # DMG, ZIP, SHA256SUMS & Homebrew Cask generator
+    └── setup-local-signing.sh     # One-time $0 local Login Keychain code signing cert setup
 ```
 
 </details>

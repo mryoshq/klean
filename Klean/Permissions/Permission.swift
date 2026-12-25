@@ -1,6 +1,6 @@
 //
 //  Permission.swift
-//  Ice
+//  Klean
 //
 
 import AXSwift
@@ -10,52 +10,49 @@ import ScreenCaptureKit
 
 // MARK: - Permission
 
-/// An object that encapsulates the behavior of checking for and requesting
-/// a specific permission for the app.
+/// Encapsulates checking, requesting, and guiding macOS privacy permissions.
 @MainActor
 class Permission: ObservableObject, Identifiable {
-    /// A Boolean value that indicates whether the app has this permission.
+    /// Whether macOS currently reports this permission as granted.
     @Published private(set) var hasPermission = false
 
-    /// The title of the permission.
-    let title: String
-    /// Descriptive details for the permission.
-    let details: [String]
-    /// A Boolean value that indicates if the app can work without this permission.
-    let isRequired: Bool
+    /// Whether the user has triggered the permission request in this session.
+    @Published private(set) var hasRequested = false
 
-    /// The URL of the settings pane to open.
+    let stepNumber: Int
+    let title: String
+    let subtitle: String
+    let symbolName: String
+    let details: [String]
+    let isRequired: Bool
+    let requiresRelaunchHint: Bool
+
     private let settingsURL: URL?
-    /// The function that checks permissions.
     private let check: () -> Bool
-    /// The function that requests permissions.
     private let request: () -> Void
 
-    /// Observer that runs on a timer to check permissions.
     private var timerCancellable: AnyCancellable?
-    /// Observer that observes the ``hasPermission`` property.
     private var hasPermissionCancellable: AnyCancellable?
 
-    /// Creates a permission.
-    ///
-    /// - Parameters:
-    ///   - title: The title of the permission.
-    ///   - details: Descriptive details for the permission.
-    ///   - isRequired: A Boolean value that indicates if the app can work without this permission.
-    ///   - settingsURL: The URL of the settings pane to open.
-    ///   - check: A function that checks permissions.
-    ///   - request: A function that requests permissions.
     init(
+        stepNumber: Int,
         title: String,
+        subtitle: String,
+        symbolName: String,
         details: [String],
         isRequired: Bool,
+        requiresRelaunchHint: Bool = false,
         settingsURL: URL?,
         check: @escaping () -> Bool,
         request: @escaping () -> Void
     ) {
+        self.stepNumber = stepNumber
         self.title = title
+        self.subtitle = subtitle
+        self.symbolName = symbolName
         self.details = details
         self.isRequired = isRequired
+        self.requiresRelaunchHint = requiresRelaunchHint
         self.settingsURL = settingsURL
         self.check = check
         self.request = request
@@ -63,28 +60,50 @@ class Permission: ObservableObject, Identifiable {
         configureCancellables()
     }
 
-    /// Sets up the internal observers for the permission.
     private func configureCancellables() {
-        let timer = Timer.publish(every: 1, on: .main, in: .default)
+        let timer = Timer.publish(every: 0.5, on: .main, in: .default)
             .autoconnect()
             .map { _ in () }
         let appActive = NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)
             .map { _ in () }
         timerCancellable = Publishers.Merge3(Just(()), timer, appActive)
             .sink { [weak self] _ in
-                guard let self else {
-                    return
-                }
-                let granted = check()
-                if hasPermission != granted {
-                    hasPermission = granted
-                }
+                self?.refreshNow()
             }
     }
 
-    /// Performs the request and opens the System Settings app to the appropriate pane.
+    func startCheckingIfNeeded() {
+        if timerCancellable == nil {
+            configureCancellables()
+        } else {
+            refreshNow()
+        }
+    }
+
+    func refreshNow() {
+        let granted = check()
+        if hasPermission != granted {
+            hasPermission = granted
+        }
+    }
+
+    /// Triggers the native macOS permission prompt without immediately covering it
+    /// with System Settings. On a repeat click, jumps directly to System Settings.
     func performRequest() {
+        AppRelauncher.markOnboardingInProgress()
+        if hasRequested {
+            openSystemSettings()
+            return
+        }
+        hasRequested = true
         request()
+        refreshNow()
+    }
+
+    /// Opens the corresponding Privacy & Security pane directly in System Settings.
+    func openSystemSettings() {
+        AppRelauncher.markOnboardingInProgress()
+        hasRequested = true
         if let settingsURL {
             NSWorkspace.shared.open(settingsURL)
         }
@@ -92,25 +111,26 @@ class Permission: ObservableObject, Identifiable {
 
     /// Asynchronously waits for the app to be granted this permission.
     func waitForPermission() async {
-        configureCancellables()
+        startCheckingIfNeeded()
         guard !hasPermission else {
             return
         }
         return await withCheckedContinuation { continuation in
-            hasPermissionCancellable = $hasPermission.sink { [weak self] hasPermission in
+            hasPermissionCancellable = $hasPermission.sink { [weak self] granted in
                 guard let self else {
                     continuation.resume()
                     return
                 }
-                if hasPermission {
+                if granted {
                     hasPermissionCancellable?.cancel()
+                    hasPermissionCancellable = nil
                     continuation.resume()
                 }
             }
         }
     }
 
-    /// Stops running the permission check.
+    /// Stops running the polling check once onboarding is complete.
     func stopCheck() {
         timerCancellable?.cancel()
         timerCancellable = nil
@@ -124,12 +144,16 @@ class Permission: ObservableObject, Identifiable {
 final class AccessibilityPermission: Permission {
     init() {
         super.init(
+            stepNumber: 1,
             title: "Accessibility",
+            subtitle: "Required · Activates immediately without restart",
+            symbolName: "accessibility",
             details: [
-                "Get real-time information about the menu bar.",
-                "Arrange menu bar items.",
+                "Inspect menu bar items and their positions.",
+                "Hide, reveal, and arrange menu bar icons cleanly.",
             ],
             isRequired: true,
+            requiresRelaunchHint: false,
             settingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility"),
             check: {
                 checkIsProcessTrusted()
@@ -146,12 +170,16 @@ final class AccessibilityPermission: Permission {
 final class ScreenRecordingPermission: Permission {
     init() {
         super.init(
+            stepNumber: 2,
             title: "Screen Recording",
+            subtitle: "Recommended for Klean Bar · Requires relaunch after enabling",
+            symbolName: "rectangle.dashed.badge.record",
             details: [
-                "Edit the menu bar's appearance.",
-                "Display images of individual menu bar items.",
+                "Render live icon previews inside the floating Klean Bar.",
+                "Support custom menu bar tint, border, and shape styling.",
             ],
             isRequired: false,
+            requiresRelaunchHint: true,
             settingsURL: URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture"),
             check: {
                 ScreenCapture.checkPermissions()

@@ -10,9 +10,11 @@ FRAMEWORKS_DIR="$CONTENTS_DIR/Frameworks"
 RESOURCES_DIR="$CONTENTS_DIR/Resources"
 
 INSTALL_APP=0
+INSTALL_SYSTEM_APPLICATIONS=0
 for arg in "$@"; do
   case "$arg" in
     --install) INSTALL_APP=1 ;;
+    --install-applications) INSTALL_SYSTEM_APPLICATIONS=1 ;;
   esac
 done
 
@@ -79,9 +81,9 @@ ${ICON_PLIST}
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>${KLEAN_VERSION:-1.1.0}</string>
+    <string>${KLEAN_VERSION:-1.2.0}</string>
     <key>CFBundleVersion</key>
-    <string>${KLEAN_BUILD:-4}</string>
+    <string>${KLEAN_BUILD:-5}</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>
@@ -97,7 +99,13 @@ ${ICON_PLIST}
 EOF
 
 if command -v codesign >/dev/null 2>&1; then
-  SIGN_ID="${KLEAN_SIGN_IDENTITY:--}"
+  if [ -n "${KLEAN_SIGN_IDENTITY:-}" ]; then
+    SIGN_ID="$KLEAN_SIGN_IDENTITY"
+  elif security find-identity -v -p codesigning 2>/dev/null | grep -Fq '"Klean Local Signing"'; then
+    SIGN_ID="Klean Local Signing"
+  else
+    SIGN_ID="-"
+  fi
   echo "Applying code signature (${SIGN_ID})..."
   codesign --force --deep --sign "$SIGN_ID" "$APP_BUNDLE"
 fi
@@ -110,4 +118,17 @@ if [ "$INSTALL_APP" -eq 1 ]; then
   rm -rf "$DEST"
   cp -R "$APP_BUNDLE" "$DEST"
   echo "Installed to: $DEST"
+fi
+
+if [ "$INSTALL_SYSTEM_APPLICATIONS" -eq 1 ]; then
+  DEST="/Applications/Klean.app"
+  osascript -e 'tell application "Klean" to quit' >/dev/null 2>&1 || true
+  sleep 0.6
+  rm -rf "$DEST"
+  cp -R "$APP_BUNDLE" "$DEST"
+  xattr -dr com.apple.quarantine "$DEST" 2>/dev/null || true
+  rm -rf "$APP_BUNDLE"
+  touch "$DEST"
+  /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -f "$DEST" >/dev/null 2>&1 || true
+  echo "Installed to: $DEST (cleaned build duplicate from dist/)"
 fi
