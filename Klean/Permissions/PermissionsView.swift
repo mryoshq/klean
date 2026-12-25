@@ -306,10 +306,18 @@ private struct PermissionStepCard: View {
         } else {
             HStack(spacing: 6) {
                 if permission.hasRequested {
+                    Button(permission.isResetting ? "Resetting…" : "Reset Entry") {
+                        permission.resetStaleEntryAndRequest()
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(permission.isResetting)
+                    .help("Clears a stale macOS Settings entry from an older version and re-prompts cleanly")
+
                     Button("Open Settings") {
                         permission.openSystemSettings()
                     }
-                    .buttonStyle(.bordered)
+                    .buttonStyle(.borderedProminent)
                     .controlSize(.small)
                 } else {
                     Button("Grant") {

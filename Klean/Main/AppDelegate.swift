@@ -74,6 +74,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
     }
 
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        // macOS 15 System Settings' "Quit & Reopen" button sends a Quit AppleEvent to
+        // LSUIElement menu bar apps and fails to reopen them. When System Settings is
+        // frontmost and terminates Klean, schedule a detached post-exit reopen cleanly.
+        if !AppRelauncher.isRelaunching,
+           NSWorkspace.shared.frontmostApplication?.bundleIdentifier == "com.apple.systempreferences" {
+            let onboardingActive = (appState?.permissionsWindow?.isVisible == true)
+                || (appState?.permissionsManager.permissionsState != .hasAllPermissions)
+            AppRelauncher.schedulePostExitReopen(
+                fromOnboarding: onboardingActive,
+                reopenSettings: !onboardingActive
+            )
+        }
+        return .terminateNow
+    }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         // Deactivate and set the policy to accessory when all windows are closed.
         appState?.deactivate(withPolicy: .accessory)
@@ -107,7 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.appState = appState
     }
 
-    /// Opens the settings window and activates the app.
+    /// Opens the settings window and activates the app reliably in front of other windows.
     @objc func openSettingsWindow() {
         guard let appState else {
             Logger.appDelegate.error("Failed to open settings window")
@@ -116,6 +132,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
             appState.activate(withPolicy: .regular)
             appState.openSettingsWindow()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) {
+                NSRunningApplication.current.activate(options: [.activateAllWindows])
+                NSApp.activate()
+                appState.settingsWindow?.orderFrontRegardless()
+                appState.settingsWindow?.makeKeyAndOrderFront(nil)
+            }
         }
     }
 

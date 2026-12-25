@@ -13,7 +13,7 @@
 </p>
 
 <p>
-  <a href="https://github.com/mryoshq/klean/releases/latest"><img alt="Release v1.2.0" src="https://img.shields.io/badge/Release-v1.2.0-1A7F37?style=flat-square"></a>
+  <a href="https://github.com/mryoshq/klean/releases/latest"><img alt="Release v1.2.1" src="https://img.shields.io/badge/Release-v1.2.1-1A7F37?style=flat-square"></a>
   <img alt="macOS 14+" src="https://img.shields.io/badge/macOS-14%2B-0f172a?style=flat-square&logo=apple&logoColor=white">
   <img alt="SwiftPM Native" src="https://img.shields.io/badge/Build-SwiftPM%20(No%20Xcode)-14b8a6?style=flat-square&logo=swift&logoColor=white">
   <img alt="macOS 15 Hardened" src="https://img.shields.io/badge/macOS%2015-Hardened-38bdf8?style=flat-square">
@@ -88,7 +88,7 @@ brew install --cask mryoshq/tap/klean
 
 *(If Homebrew prompts about third-party tap trust, run `brew trust mryoshq/tap` first. Because Klean is open-source and ad-hoc signed, if macOS Gatekeeper flags first launch, clear quarantine once with `xattr -dr com.apple.quarantine /Applications/Klean.app`.)*
 
-You can also download `Klean-1.2.0-arm64.dmg` directly from [GitHub Releases](https://github.com/mryoshq/klean/releases/latest).
+You can also download `Klean-1.2.1-arm64.dmg` directly from [GitHub Releases](https://github.com/mryoshq/klean/releases/latest).
 
 ### Build From Source
 
@@ -108,12 +108,12 @@ open ~/Applications/Klean.app
 Build a signed `.app`, macOS `.dmg`, `.zip`, `SHA256SUMS.txt`, and Homebrew Cask locally:
 
 ```bash
-./scripts/release.sh 1.2.0
+./scripts/release.sh 1.2.1
 ```
 
 Outputs are written to `dist/release/`:
-- `Klean-1.2.0-arm64.dmg`
-- `Klean-1.2.0-arm64.zip`
+- `Klean-1.2.1-arm64.dmg`
+- `Klean-1.2.1-arm64.zip`
 - `SHA256SUMS.txt`
 - `klean.rb`
 

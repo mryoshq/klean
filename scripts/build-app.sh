@@ -81,9 +81,9 @@ ${ICON_PLIST}
     <key>CFBundlePackageType</key>
     <string>APPL</string>
     <key>CFBundleShortVersionString</key>
-    <string>${KLEAN_VERSION:-1.2.0}</string>
+    <string>${KLEAN_VERSION:-1.2.1}</string>
     <key>CFBundleVersion</key>
-    <string>${KLEAN_BUILD:-5}</string>
+    <string>${KLEAN_BUILD:-6}</string>
     <key>LSMinimumSystemVersion</key>
     <string>14.0</string>
     <key>LSUIElement</key>

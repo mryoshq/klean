@@ -14,6 +14,8 @@ enum AppRelauncher {
     private static let reopenSettingsFlagKey = "klean_reopen_settings_ts"
     private static let maxAgeSeconds: TimeInterval = 120
 
+    private(set) static var isRelaunching = false
+
     static func markOnboardingInProgress() {
         UserDefaults.standard.set(Date().timeIntervalSince1970, forKey: onboardingFlagKey)
     }
@@ -36,8 +38,13 @@ enum AppRelauncher {
         return Date().timeIntervalSince1970 - ts <= maxAgeSeconds
     }
 
-    /// Terminates the running instance and relaunches the bundle cleanly once this PID exits.
-    static func relaunch(fromOnboarding: Bool = false, reopenSettings: Bool = false) {
+    /// Schedules a detached post-exit reopen without calling `NSApp.terminate`.
+    /// Used when macOS System Settings' "Quit & Reopen" sends `kAEQuitApplication`
+    /// to an `LSUIElement` app (which macOS 15 quits without reopening).
+    static func schedulePostExitReopen(fromOnboarding: Bool = false, reopenSettings: Bool = false) {
+        guard !isRelaunching else { return }
+        isRelaunching = true
+
         if fromOnboarding {
             markOnboardingInProgress()
         } else {
@@ -53,6 +60,8 @@ enum AppRelauncher {
         let pid = ProcessInfo.processInfo.processIdentifier
         let bundlePath = Bundle.main.bundleURL.path
 
+        // Wait until this PID fully exits, then call `/usr/bin/open` (without `-n`)
+        // so it launches cleanly on macOS 15 or simply activates if macOS already reopened it.
         let script = """
         pid="$1"
         app="$2"
@@ -61,8 +70,8 @@ enum AppRelauncher {
           /bin/sleep 0.1
           tries=$((tries + 1))
         done
-        /bin/sleep 0.2
-        /usr/bin/open -n "$app"
+        /bin/sleep 0.35
+        /usr/bin/open "$app"
         """
 
         let process = Process()
@@ -72,14 +81,12 @@ enum AppRelauncher {
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
 
-        do {
-            try process.run()
-        } catch {
-            let config = NSWorkspace.OpenConfiguration()
-            config.createsNewApplicationInstance = true
-            NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL, configuration: config)
-        }
+        try? process.run()
+    }
 
+    /// Terminates the running instance and relaunches the bundle cleanly once this PID exits.
+    static func relaunch(fromOnboarding: Bool = false, reopenSettings: Bool = false) {
+        schedulePostExitReopen(fromOnboarding: fromOnboarding, reopenSettings: reopenSettings)
         NSApp.terminate(nil)
     }
 }

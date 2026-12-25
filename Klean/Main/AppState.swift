@@ -258,9 +258,11 @@ final class AppState: ObservableObject {
 
     /// Opens the permissions window and brings it reliably in front of System Settings.
     func bringPermissionsWindowToFront() {
+        NSApp.setActivationPolicy(.regular)
         openPermissionsWindow()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { [weak self] in
-            NSApp.activate(ignoringOtherApps: true)
+            NSRunningApplication.current.activate(options: [.activateAllWindows])
+            NSApp.activate()
             self?.permissionsWindow?.orderFrontRegardless()
             self?.permissionsWindow?.makeKeyAndOrderFront(nil)
         }
